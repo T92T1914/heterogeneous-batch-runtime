@@ -18,6 +18,30 @@ int drains() { return drain_count; }
 int drain_errors() { return drain_error_count; }
 }
 #endif
+#ifdef HBR_PROBE_STEPS
+#include "cuda_probe.hpp"
+namespace hbr::probe {
+namespace {
+Point recorded[capacity];
+std::size_t count = 0;
+bool full = false;
+Clock::time_point origin;
+}
+void begin(Clock::time_point at) noexcept { origin = at; count = 0; full = false; }
+void point(const char* step) noexcept {
+    const auto at = Clock::now();
+    if (count == capacity) { full = true; return; }
+    recorded[count++] = {step, at};
+}
+Clock::time_point started() noexcept { return origin; }
+std::size_t size() noexcept { return count; }
+const Point* points() noexcept { return recorded; }
+bool overflowed() noexcept { return full; }
+}
+#define HBR_PROBE(step) ::hbr::probe::point(step)
+#else
+#define HBR_PROBE(step) ((void)0)
+#endif
 
 namespace hbr {
 namespace {
@@ -53,8 +77,8 @@ struct Operation {
         try {
             fault_point();
             checked(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
-            resource_change(1);
-            for (auto& e : event) { fault_point(); checked(cudaEventCreate(&e)); resource_change(1); }
+            resource_change(1); HBR_PROBE("cudaStreamCreateWithFlags");
+            for (auto& e : event) { fault_point(); checked(cudaEventCreate(&e)); resource_change(1); HBR_PROBE("cudaEventCreate"); }
         } catch (...) { cleanup(); throw; }
     }
     ~Operation() { cleanup(); }
@@ -62,7 +86,7 @@ struct Operation {
     void cleanup() noexcept {
         // Work must finish before its buffers or stream are relinquished, even on failure.
         if (stream) {
-            const auto status = cudaStreamSynchronize(stream);
+            const auto status = cudaStreamSynchronize(stream); HBR_PROBE("cudaStreamSynchronize in cleanup");
 #ifdef HBR_TEST_CUDA_FAULTS
             if (status == cudaSuccess) ++test::drain_count;
             else ++test::drain_error_count;
@@ -70,28 +94,28 @@ struct Operation {
             (void)status;
 #endif
         }
-        for (auto p : allocations) { if (cudaFree(p) == cudaSuccess) resource_change(-1); }
+        for (auto p : allocations) { if (cudaFree(p) == cudaSuccess) resource_change(-1); HBR_PROBE("cudaFree"); }
         allocations.clear();
-        for (auto& e : event) if (e) { if (cudaEventDestroy(e) == cudaSuccess) resource_change(-1); e = nullptr; }
-        if (stream) { if (cudaStreamDestroy(stream) == cudaSuccess) resource_change(-1); stream = nullptr; }
+        for (auto& e : event) if (e) { if (cudaEventDestroy(e) == cudaSuccess) resource_change(-1); e = nullptr; HBR_PROBE("cudaEventDestroy"); }
+        if (stream) { if (cudaStreamDestroy(stream) == cudaSuccess) resource_change(-1); stream = nullptr; HBR_PROBE("cudaStreamDestroy"); }
     }
     template<class T> T* allocate(std::size_t count) {
         void* data = nullptr;
         fault_point();
         checked(cudaMalloc(&data, product(count, sizeof(T))));
         try { allocations.push_back(data); } catch (...) { cudaFree(data); throw; }
-        resource_change(1);
+        resource_change(1); HBR_PROBE("cudaMalloc");
         return static_cast<T*>(data);
     }
-    void mark(int index) { fault_point(); checked(cudaEventRecord(event[index], stream)); }
+    void mark(int index) { fault_point(); checked(cudaEventRecord(event[index], stream)); HBR_PROBE("cudaEventRecord"); }
     CudaTiming finish(bool release = true) {
         mark(3);
         fault_point();
-        checked(cudaStreamSynchronize(stream));
+        checked(cudaStreamSynchronize(stream)); HBR_PROBE("cudaStreamSynchronize");
         float upload, kernel, download;
         checked(cudaEventElapsedTime(&upload, event[0], event[1]));
         checked(cudaEventElapsedTime(&kernel, event[1], event[2]));
-        checked(cudaEventElapsedTime(&download, event[2], event[3]));
+        checked(cudaEventElapsedTime(&download, event[2], event[3])); HBR_PROBE("cudaEventElapsedTime");
         if (release) cleanup();
         return {upload, kernel, download, std::chrono::duration<double, std::milli>(Clock::now() - start).count()};
     }
@@ -148,21 +172,21 @@ CudaResult<double> cuda_masked_reduce(std::span<const double> values, std::span<
     const auto start = Clock::now();
     if (values.size() != mask.size()) throw std::invalid_argument("mask shape mismatch");
     finite(values);
-    detail::reduction_range(values, mask);
+    detail::reduction_range(values, mask); HBR_PROBE("check input");
     if (values.empty()) return {0, {0, 0, 0, std::chrono::duration<double, std::milli>(Clock::now()-start).count()}};
     Operation op(start);
     auto* x = op.allocate<double>(values.size()); auto* m = op.allocate<std::uint8_t>(mask.size());
     const auto nb = blocks(values.size());
     auto* partial = op.allocate<double>(nb); auto* result = op.allocate<double>(1);
     op.mark(0);
-    checked(cudaMemcpyAsync(x, values.data(), values.size_bytes(), cudaMemcpyHostToDevice, op.stream));
-    checked(cudaMemcpyAsync(m, mask.data(), mask.size_bytes(), cudaMemcpyHostToDevice, op.stream));
+    checked(cudaMemcpyAsync(x, values.data(), values.size_bytes(), cudaMemcpyHostToDevice, op.stream)); HBR_PROBE("cudaMemcpyAsync to device");
+    checked(cudaMemcpyAsync(m, mask.data(), mask.size_bytes(), cudaMemcpyHostToDevice, op.stream)); HBR_PROBE("cudaMemcpyAsync to device");
     op.mark(1);
-    reduce_kernel<<<nb, 256, 0, op.stream>>>(x, m, values.size(), partial); checked(cudaGetLastError());
-    reduce_kernel<<<1, 256, 0, op.stream>>>(partial, nullptr, nb, result); checked(cudaGetLastError());
+    reduce_kernel<<<nb, 256, 0, op.stream>>>(x, m, values.size(), partial); checked(cudaGetLastError()); HBR_PROBE("kernel launch");
+    reduce_kernel<<<1, 256, 0, op.stream>>>(partial, nullptr, nb, result); checked(cudaGetLastError()); HBR_PROBE("kernel launch");
     op.mark(2);
     double value;
-    checked(cudaMemcpyAsync(&value, result, sizeof(double), cudaMemcpyDeviceToHost, op.stream));
+    checked(cudaMemcpyAsync(&value, result, sizeof(double), cudaMemcpyDeviceToHost, op.stream)); HBR_PROBE("cudaMemcpyAsync to host");
     auto timing = op.finish();
     return {value, timing};
 }
@@ -173,29 +197,29 @@ CudaResult<std::vector<std::uint64_t>> cuda_tile_histogram(std::span<const std::
     if (product(rows, cols) != image.size()) throw std::invalid_argument("image shape mismatch");
     const auto nr = rows / tr + (rows % tr != 0), nc = cols / tc + (cols % tc != 0);
     const auto tiles = product(nr, nc);
-    if (tiles > 2147483647ULL) throw std::overflow_error("tile grid too large");
-    std::vector<std::uint64_t> value(product(tiles, 256), 0);
+    if (tiles > 2147483647ULL) throw std::overflow_error("tile grid too large"); HBR_PROBE("check input");
+    std::vector<std::uint64_t> value(product(tiles, 256), 0); HBR_PROBE("allocate host result");
     if (image.empty()) return {std::move(value), {0, 0, 0, std::chrono::duration<double, std::milli>(Clock::now()-start).count()}};
     Operation op(start);
     auto* x = op.allocate<std::uint8_t>(image.size());
     auto* bins = op.allocate<unsigned long long>(value.size());
-    op.mark(0); checked(cudaMemcpyAsync(x, image.data(), image.size_bytes(), cudaMemcpyHostToDevice, op.stream));
+    op.mark(0); checked(cudaMemcpyAsync(x, image.data(), image.size_bytes(), cudaMemcpyHostToDevice, op.stream)); HBR_PROBE("cudaMemcpyAsync to device");
     op.mark(1);
     if (shared_bins) histogram_kernel<true><<<static_cast<unsigned>(tiles),256,0,op.stream>>>(x,rows,cols,tr,tc,nc,bins);
     else histogram_kernel<false><<<static_cast<unsigned>(tiles),256,0,op.stream>>>(x,rows,cols,tr,tc,nc,bins);
-    checked(cudaGetLastError()); op.mark(2);
-    checked(cudaMemcpyAsync(value.data(), bins, product(value.size(), sizeof(std::uint64_t)), cudaMemcpyDeviceToHost, op.stream));
+    checked(cudaGetLastError()); HBR_PROBE("kernel launch"); op.mark(2);
+    checked(cudaMemcpyAsync(value.data(), bins, product(value.size(), sizeof(std::uint64_t)), cudaMemcpyDeviceToHost, op.stream)); HBR_PROBE("cudaMemcpyAsync to host");
     auto timing = op.finish(); return {std::move(value), timing};
 }
 CudaResult<std::vector<double>> cuda_stencil3x3(std::span<const double> image, std::size_t rows, std::size_t cols) {
     const auto start = Clock::now();
     if (product(rows, cols) != image.size()) throw std::invalid_argument("image shape mismatch");
-    finite(image); std::vector<double> value(image.size());
+    finite(image); HBR_PROBE("check input"); std::vector<double> value(image.size()); HBR_PROBE("allocate host result");
     if (image.empty()) return {std::move(value), {0, 0, 0, std::chrono::duration<double, std::milli>(Clock::now()-start).count()}};
     Operation op(start); auto* x = op.allocate<double>(image.size()); auto* output = op.allocate<double>(image.size());
-    op.mark(0); checked(cudaMemcpyAsync(x, image.data(), image.size_bytes(), cudaMemcpyHostToDevice, op.stream));
-    op.mark(1); stencil_kernel<<<blocks(image.size()),256,0,op.stream>>>(x,output,rows,cols); checked(cudaGetLastError());
-    op.mark(2); checked(cudaMemcpyAsync(value.data(), output, image.size_bytes(), cudaMemcpyDeviceToHost, op.stream));
+    op.mark(0); checked(cudaMemcpyAsync(x, image.data(), image.size_bytes(), cudaMemcpyHostToDevice, op.stream)); HBR_PROBE("cudaMemcpyAsync to device");
+    op.mark(1); stencil_kernel<<<blocks(image.size()),256,0,op.stream>>>(x,output,rows,cols); checked(cudaGetLastError()); HBR_PROBE("kernel launch");
+    op.mark(2); checked(cudaMemcpyAsync(value.data(), output, image.size_bytes(), cudaMemcpyDeviceToHost, op.stream)); HBR_PROBE("cudaMemcpyAsync to host");
     auto timing = op.finish(); return {std::move(value), timing};
 }
 
