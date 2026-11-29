@@ -152,6 +152,7 @@ class SiteTests(unittest.TestCase):
         pinned = [anchor[len(prefix):].split("#")[0] for anchor in page.anchors if anchor.startswith(prefix)]
         self.assertIn("docs/limits.md", pinned)
         self.assertIn("docs/cost-model.md", pinned)
+        self.assertIn("docs/cuda-gen4-results.md", pinned)
         for path in pinned:
             self.assertTrue((ROOT / path).is_file(), path)
 
