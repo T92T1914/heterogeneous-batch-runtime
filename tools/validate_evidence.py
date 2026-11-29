@@ -192,8 +192,9 @@ print(f'{len(gen4_rows)} pinned generation 4 rows, the receipt and its link read
 
 # The fixed cost probe under docs/cuda-probe-protocol.json: eight blocks of the call build and the
 # probe build, every call of both, every step of each probe call, and the receipt with its link
-# readings. The receipt must show the protocol committed before the session started. No results
-# page cites these files yet, so the hashes of both CSV files and of the receipt are pinned here.
+# readings. The receipt must show the protocol committed before the session started. The
+# generation 4 page below is made from these files, and the hashes of both CSV files and of the
+# receipt are pinned here as well.
 # A changed CSV with a receipt rewritten to match still fails, and so does a changed reading, date
 # or protocol hash in the receipt. The receipt is hashed with LF line ends, as git keeps it.
 CUDA_PROBE_SHA256 = {'cuda-probe-calls.csv': 'c4487d3187268d502e4f98f76d483b5f2538cefc75f0d3100d7a20db2c6e15d1',
@@ -316,15 +317,16 @@ print(f'{cuda_gen4_protocol["run_rows"]} CUDA generation 4 rows, the receipt and
 
 # The results page that sets each forecast beside this run's medians, its check table and its
 # figure are made by tools/report_cuda_gen4.py and tools/render_forecast_figure.py from the
-# forecast, the samples, the receipt and the September samples. report_cuda_gen4.py repeats the
-# input checks above and checks the forecast against tools/cost_model.py, so any of those files
-# changing without the page, or the page changing without them, fails here.
+# forecast, the samples, the receipt and the September samples. Its section on the fixed cost
+# comes from tools/report_cuda_probe.py and the probe session checked above. report_cuda_gen4.py
+# repeats the input checks above and checks the forecast against tools/cost_model.py, so any of
+# those files changing without the page, or the page changing without them, fails here.
 spec = importlib.util.spec_from_file_location('report_cuda_gen4', Path(__file__).resolve().parent / 'report_cuda_gen4.py')
 report_cuda_gen4 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(report_cuda_gen4)
 forecast_page, forecast_table = report_cuda_gen4.outputs()
 if (root.parent / 'cuda-gen4-results.md').read_text(encoding='utf-8') != forecast_page:
-    raise ValueError('The generation 4 forecast page differs from the forecast and the samples')
+    raise ValueError('The generation 4 forecast page differs from the forecast, the samples and the probe session')
 if (root / 'cuda-gen4-forecast-check.csv').read_text(encoding='utf-8') != forecast_table:
     raise ValueError('The generation 4 forecast check table differs from the forecast and the samples')
 spec = importlib.util.spec_from_file_location('render_forecast_figure', Path(__file__).resolve().parent / 'render_forecast_figure.py')
@@ -332,7 +334,15 @@ render_forecast_figure = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(render_forecast_figure)
 render_forecast_figure.check_outputs()
 for value in (CUDA_GEN4_CSV_SHA256, cuda_gen4_receipt['source'], cuda_gen4_receipt['protocol_commit'],
-              cuda_gen4_receipt['forecast_commit'], cuda_gen4_receipt['forecast_sha256'], cuda_gen4_receipt['binary_sha256']):
+              cuda_gen4_receipt['forecast_commit'], cuda_gen4_receipt['forecast_sha256'], cuda_gen4_receipt['binary_sha256'],
+              probe_receipt['source'], probe_receipt['protocol_commit']):
     if value not in forecast_page:
         raise ValueError(f'The generation 4 forecast page does not cite {value}')
-print('108 forecasts beside the generation 4 medians: the page, the check table, the figure and the page citations passed')
+# The README cites the page in two sentences, each made from the same comparison as the page.
+forecast_data = report_cuda_gen4.load()
+readme = (root.parents[1] / 'README.md').read_text(encoding='utf-8')
+for sentence in report_cuda_gen4.readme_sentences(forecast_data, report_cuda_gen4.compare(forecast_data)):
+    if sentence not in readme:
+        raise ValueError(f'The README does not say what the generation 4 forecast page shows: {sentence}')
+print('108 forecasts beside the generation 4 medians and the fixed cost probe: the page, the check table, the figure, '
+      'the page citations and the README sentences passed')

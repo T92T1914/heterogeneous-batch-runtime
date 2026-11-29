@@ -13,7 +13,7 @@ The downloads fit the unscaled forecast better by all three measures. The scaled
 
 The largest relative errors are the unscaled uploads of masked reduce and the stencil at 1024, +119% and +116%, where the measured upload fell to 0.52 and 0.53 of September's and the unscaled forecast assumes no change in the time per byte. The largest miss in time is the complete call of masked reduce at 1024, measured at 5.86340 ms against 1.85909 scaled and 3.05049 unscaled. The fit had already missed that condition's September median by -56%, because one fixed cost and one rate per byte cannot follow masked reduce and the stencil at the same time, as the cost model page found. Scaling made it worse. The scaled forecast divides the complete call's term per byte too, although that term also holds host work that grows with the image.
 
-In the fit, every complete call at 32 by 32 is mostly fixed cost. The measured medians at that size changed from September by -0.233 to +0.034 ms, while the fit gives all the bytes those calls move at most 0.0046 ms. In this model a change of link speed moves only the bytes, so neither forecast could follow those changes, and 6 of the 6 misses at that size are not explained. What the fixed cost of one call is made of is not measured here.
+In the fit, every complete call at 32 by 32 is mostly fixed cost. The measured medians at that size changed from September by -0.233 to +0.034 ms, while the fit gives all the bytes those calls move at most 0.0046 ms. In this model a change of link speed moves only the bytes, so neither forecast could follow those changes, and 6 of the 6 misses at that size are not explained. A later probe of each step of one call, in [what the fixed cost is made of](#what-the-fixed-cost-is-made-of), breaks that fixed cost down. It does not explain the changes between the two runs.
 
 ## How the comparison works
 
@@ -134,10 +134,67 @@ The two runs differ in more than the link. [The protocol](cuda-gen4-protocol.jso
 
 The GPU rows give the utilization and the memory in use that each receipt records. At 1024 by 1024 the masked reduce upload median went from 0.76918 to 0.39645 ms, 1.940 times faster, and the stencil upload from 0.67309 to 0.35510 ms, 1.895 times faster, where the pinned runs gave a ratio of 1.8187. These two runs differ in more than the link, as the table shows, so neither ratio says what generation the link was at in September.
 
+## What the fixed cost is made of
+
+The September fit gives every complete call a fixed cost of 0.403932 ms, which is most of every call at 32 by 32. To find what that cost is made of I timed each step of one complete call with the host clock, under a [probe protocol](cuda-probe-protocol.json) committed at `66ebed61d6fff81a6c450f488240e41c31cd5b83` 37 seconds before the session started. A probe build of the benchmark and the library reads `std::chrono::steady_clock` after every CUDA call and every host step of each call, and writes those points out only after the call's own timing has ended. With its probe points taken out, its `src/cuda.cu` and `tools/cuda_benchmark.cpp` are byte for byte the files this run was built from, which a test checks by SHA-256. The call build is the complete call with no probe point, the measurement the September run and this run took. Eight blocks ran in the order call, probe, probe, call, call, probe, probe, call, each one the 180 rows of the September protocol, so each build has 20 warm samples of every condition and size. The session started at 00:27:08 UTC on November 29, 2026, from source `66ebed61d6fff81a6c450f488240e41c31cd5b83`, and passed. nvidia-smi read the link every 50 ms, and every reading during the session gave generation 4 with 16 lanes. It ran on a working desktop at 5 to 33 percent GPU utilization and 5961 to 6314 MiB in use, from the 70 readings nvidia-smi took beside the session and before and after each block. The [calls](evidence/cuda-probe-calls.csv), the [steps](evidence/cuda-probe-steps.csv) and the [receipt](evidence/cuda-probe-execution.json) are kept as the session wrote them.
+
+A step lasts from one clock point to the next, so its time is not the cost of the API call it is named after alone. The copy to the host goes to pageable memory and returns only once the copy is done, so its step also holds the wait for the kernels and for the copy to the device before it, and `cudaStreamSynchronize` then has little left to wait for. Inside the probe build the steps of all 432 calls add up to each call's own complete time within 0.10 us.
+
+### Do the steps add up to the fitted fixed term
+
+Yes. Fitted the way the cost model fits the September run, the call build's 18 warm medians give a fixed cost of 0.377235 ms with 0.231973 ms per MiB moved. The same two terms fitted to each step, every step with the weights of the fit to the sum of the step medians, give step fixed costs that add up to 0.367444 ms, 2.6% under the call build's and inside the 25% line of the cost model page. The probe build's own calls fit to 0.383573 ms, 1.7% over the call build. Its clock points cost at most about 0.6 us a call by its own calibration, so they do not account for that difference, and the page names no cause for it. The sum of the step medians fits 4.2% under the probe build's calls. Inside the probe build every call's steps add up to the call, so that gap comes from taking the median of each step apart and not from time outside the steps.
+
+| Step | Fixed cost, us | Per MiB, us | Share of the fixed cost | Fit to its own medians |
+| --- | ---: | ---: | ---: | --- |
+| cudaMemcpyAsync to host | 185.41 | 69.52 | 50.5% | misses by 929% at masked reduce 1024 |
+| cudaFree | 94.97 | 5.15 | 25.8% | misses by 37% at masked reduce 1024 |
+| cudaMalloc | 52.16 | 1.61 | 14.2% | within 25% |
+| cudaEventRecord | 25.98 | -1.73 | 7.1% | misses by 107% at stencil 1024 |
+| kernel launch | 9.15 | 0.32 | 2.5% | misses by 52% at masked reduce 32 |
+| cudaMemcpyAsync to device | 2.93 | 40.29 | 0.8% | misses by 75% at masked reduce 32 |
+| cudaStreamSynchronize | 2.57 | -0.02 | 0.7% | within 25% |
+| cudaStreamCreateWithFlags | 1.96 | 0.12 | 0.5% | within 25% |
+| cudaStreamDestroy | 1.77 | 0.01 | 0.5% | within 25% |
+| cudaEventDestroy | 1.75 | -0.01 | 0.5% | within 25% |
+| cudaEventCreate | 1.45 | 0.04 | 0.4% | within 25% |
+| cudaEventElapsedTime | 0.63 | 0.03 | 0.2% | misses by 32% at masked reduce 1024 |
+| cudaStreamSynchronize in cleanup | 0.22 | 0.00 | 0.1% | misses by 40% at stencil 1024 |
+| return and release result | -0.11 | 3.22 | 0.0% | negative fixed cost, misses by 7112% at masked reduce 1024 |
+| allocate host result | -3.30 | 20.47 | -0.9% | negative fixed cost, misses by 911% at histogram, uniform, shared bins 32 |
+| check input | -10.10 | 69.03 | -2.7% | negative fixed cost, misses by 46625% at histogram, one bin, global bins 1024 |
+| All steps | 367.44 | 208.05 | 100.0% | |
+
+Four steps hold 97.6% of the fixed cost. The copy to the host holds 50.5%, with the wait for the kernels inside it. `cudaFree` holds 25.8%, `cudaMalloc` 14.2% and `cudaEventRecord` 7.1%. No other step holds more than 3% of it either way. A step named more than once in a call, such as the four `cudaMalloc` of masked reduce, counts once with the time of all its points.
+
+### Do the steps add up to the call
+
+Not by the protocol's line, and the line could not tell. The protocol counts the steps as adding up to the call in a condition and size when the probe build's median complete call lies within 5% of the call build's. It does in 7 of the 18 conditions and sizes, with ratios from 0.888 to 1.328. The same line between the later and the earlier blocks of one build is missed in 11 of 18 by the call build, with ratios from 0.846 to 1.343, and in 8 of 18 by the probe build, from 0.749 to 1.119. The protocol takes each of those halves from two blocks, so each half median comes from 10 warm samples where each build's whole median comes from 20, which leaves the halves noisier. So the blocks of the call build cross the line against each other at least as often as the probe build crosses it against the call build, and at these sample counts the probe cannot be told apart from the spread between blocks.
+
+### At 32 by 32
+
+The smallest calls are the ones the fixed cost decides. Every value is the median of 20 warm samples in microseconds. Steps summed is the sum of the step medians, which is not the median of the probe build's calls.
+
+| Condition | Call build | Probe build | Steps summed | Copy to host | cudaFree | cudaMalloc | cudaEventRecord | Other steps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| masked reduce | 390.6 | 405.5 | 387.0 | 151.5 | 96.5 | 58.3 | 32.4 | 48.2 |
+| stencil | 376.0 | 394.2 | 380.2 | 178.8 | 93.0 | 51.0 | 29.6 | 27.8 |
+| histogram, uniform, global bins | 386.8 | 361.0 | 351.2 | 150.6 | 92.2 | 51.1 | 31.0 | 26.3 |
+| histogram, uniform, shared bins | 413.2 | 377.4 | 360.5 | 162.4 | 96.5 | 51.1 | 24.2 | 26.2 |
+| histogram, one bin, global bins | 361.9 | 480.7 | 409.2 | 199.6 | 104.5 | 53.3 | 24.6 | 27.2 |
+| histogram, one bin, shared bins | 378.1 | 400.6 | 409.5 | 211.3 | 95.2 | 54.4 | 21.7 | 26.8 |
+
+The copy to the host holds 39% to 52% of the summed steps at this size.
+
+### What does not add up
+
+The fit is a fixed cost and a cost per byte moved, and 10 of the 16 steps miss their own medians by more than 25% at some size. The largest miss among the steps with a positive fixed cost is the copy to the host at masked reduce 1024 by 1024, where its fit gives 811.13 us against a median of 78.85 us, 10.3 times over. Its median there is also lower than the 313.75 us of masked reduce at 256 by 256. The page names no cause for either. Check input, allocate host result and return and release result have a negative fixed cost. Check input shows how far apart the workloads lie. It takes 4219.15 us for masked reduce at 1024 by 1024 and 1501.95 us for the stencil, while in every histogram it stays between 0.20 and 0.30 us at every size. One line through workloads that far apart can cross zero below the smallest calls, so a negative fixed cost is a property of this fit and not a time any step took. The page does not say what the driver does inside any call. With no profiler trace, what happens inside a step below the API call it is named after is not explained.
+
 ## Limits
 
-This is one RTX 4090 in one Windows desktop, with one run on each date and five warm samples per condition, at the desktop load each run recorded. Only this run had nvidia-smi polling beside the benchmark. There is no profiler trace and no hardware counter reading, because the counter permission is not granted on this computer and I do not change that setting. The forecast predicts medians, so this page says nothing about the spread of the samples or the first call beyond the spread test above. The September files, the cost model page and the forecast file stay as they are.
+This is one RTX 4090 in one Windows desktop, with one run on each date and five warm samples per condition, at the desktop load each run recorded. Of the two runs this page compares, only the generation 4 run had nvidia-smi polling beside the benchmark, and the probe session polled the same way. There is no profiler trace and no hardware counter reading, because the counter permission is not granted on this computer and I do not change that setting. The forecast predicts medians, so this page says nothing about the spread of the samples or the first call beyond the spread test above. The September files, the cost model page and the forecast file stay as they are.
+
+The probe session ran once, with 20 warm samples of each build per condition and size, at the desktop load its section gives. It times steps on the host clock, which took 17.5 ns or less to read and moved in steps of 100 ns by its calibration, so a step shorter than that can read as zero. Its two builds are other binaries from another source revision than this run's, so its fixed costs belong to that session and not to this run or the September one.
 
 ## Reproduce
 
-`python tools/report_cuda_gen4.py --check` checks the samples, the protocol and the forecast against the receipt, checks the forecast against `tools/cost_model.py`, recomputes every comparison and fails if this page or the check table differs. `--write` regenerates both. `python tools/render_forecast_figure.py --check` checks the figure against the same comparison. `python tools/validate_evidence.py` runs the first check as part of the evidence checks. None of them runs a workload.
+`python tools/report_cuda_gen4.py --check` checks the samples, the protocol and the forecast against the receipt, checks the forecast against `tools/cost_model.py`, recomputes every comparison and fails if this page or the check table differs. `--write` regenerates both. `python tools/render_forecast_figure.py --check` checks the figure against the same comparison. `python tools/report_cuda_probe.py` prints the answers of the probe section from its retained files, which the page check repeats. `python tools/validate_evidence.py` runs the first check as part of the evidence checks and checks the two README sentences that cite this page. None of them runs a workload.

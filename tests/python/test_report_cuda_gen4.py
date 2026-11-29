@@ -27,7 +27,8 @@ figure = load("render_forecast_figure", ROOT / "tools" / "render_forecast_figure
 DATA = report.load()
 ENTRIES = report.compare(DATA)
 INPUTS = ("docs/cuda-gen4-protocol.json", "docs/evidence/cuda-gen4.csv", "docs/evidence/cuda-gen4-execution.json",
-          "docs/evidence/cost-model-forecast.json")
+          "docs/evidence/cost-model-forecast.json", "docs/cuda-probe-protocol.json", "docs/evidence/cuda-probe-calls.csv",
+          "docs/evidence/cuda-probe-steps.csv", "docs/evidence/cuda-probe-execution.json")
 
 
 def copy_inputs(tmp_path):
@@ -203,10 +204,14 @@ def test_figure_check_fails_when_a_point_moves(tmp_path):
     ("The uploads fit the scaled forecast better", "The uploads fit the unscaled forecast better"),
     ("| 5.86340 |", "| 5.86341 |"),
     ("+119% miss, byte part", "+119% miss, fit"),
+    ("| cudaFree | 94.97 |", "| cudaFree | 94.98 |"),
+    ("Four steps hold 97.6% of the fixed cost.", "Four steps hold 97.7% of the fixed cost."),
+    ("It does in 7 of the 18 conditions", "It does in 8 of the 18 conditions"),
 ])
 def test_validator_fails_on_a_changed_page(tmp_path, old, new):
     for folder in ("docs", "tools"):
         shutil.copytree(ROOT / folder, tmp_path / folder)
+    shutil.copyfile(ROOT / "README.md", tmp_path / "README.md")
     page = tmp_path / report.PAGE
     text = page.read_text(encoding="utf-8")
     assert text.count(old) >= 1
@@ -215,3 +220,83 @@ def test_validator_fails_on_a_changed_page(tmp_path, old, new):
                             capture_output=True, text=True, timeout=300)
     assert result.returncode != 0
     assert "forecast page differs" in result.stderr
+
+
+def test_changed_probe_steps_fail(tmp_path):
+    root = copy_inputs(tmp_path)
+    path = root / "docs" / "evidence" / "cuda-probe-steps.csv"
+    lines = path.read_bytes().splitlines(keepends=True)
+    fields = lines[1].rstrip().split(b",")
+    fields[-1] = str(int(fields[-1]) + 1).encode()
+    lines[1] = b",".join(fields) + lines[1][len(lines[1].rstrip()):]
+    path.write_bytes(b"".join(lines))
+    with pytest.raises(SystemExit, match="retained samples changed: cuda-probe-steps.csv"):
+        report.load(root)
+
+
+def with_fit(name, fixed_ms):
+    numbers = dict(DATA["probe_numbers"])
+    fits = dict(numbers["step_fits"])
+    fits[name] = (fixed_ms, fits[name][1])
+    numbers["step_fits"] = fits
+    return numbers
+
+
+def with_step_median(cell, name, value_ms):
+    numbers = dict(DATA["probe_numbers"])
+    medians = dict(numbers["step_medians"])
+    medians[(cell, name)] = value_ms
+    numbers["step_medians"] = medians
+    return numbers
+
+
+MASKED_1024 = ("masked_reduce", "uniform", "cuda_baseline", 1024)
+
+
+@pytest.mark.parametrize("numbers, message", [
+    # Two of the named steps change places.
+    (lambda: with_fit("cudaEventRecord", DATA["probe_numbers"]["step_fits"]["cudaFree"][0] + 0.001), "four largest fixed costs"),
+    # A fifth step enters the four the page names.
+    (lambda: with_fit("kernel launch", 0.030), "four largest fixed costs"),
+    # A step outside the four holds more than the share the page gives the rest.
+    (lambda: with_fit("kernel launch", 0.015), "another step holds more"),
+    # A host step no longer has a negative fixed cost, so the page would name the wrong steps.
+    (lambda: with_fit("check input", 0.0001), "negative fixed cost"),
+    # Check input in a histogram grows past what the page says it stays under.
+    (lambda: with_step_median(("tile_histogram", "uniform", "cuda_shared", 1024), "check input", 0.002), "check input no longer"),
+    # The copy to the host at masked reduce 1024 rises above its median at 256.
+    (lambda: with_step_median(MASKED_1024, "cudaMemcpyAsync to host", 0.5), "copy to the host"),
+])
+def test_the_probe_section_refuses_numbers_its_sentences_do_not_fit(numbers, message):
+    with pytest.raises(SystemExit, match=message):
+        report.report_cuda_probe.section(DATA["probe"], numbers())
+
+
+def test_the_page_answers_both_probe_questions_from_the_probe_report():
+    page = (ROOT / report.PAGE).read_text(encoding="utf-8")
+    numbers = DATA["probe_numbers"]
+    probe = report.report_cuda_probe
+    a_steps = sum(a for a, _ in numbers["step_fits"].values())
+    assert f"add up to {a_steps:.6f} ms" in page
+    assert f"a fixed cost of {numbers['call_fit'][0]:.6f} ms" in page
+    cells = numbers["cells"]
+    near = sum(abs(numbers["medians"][("probe", c)] / numbers["medians"][("call", c)] - 1) <= probe.CALL_RATIO for c in cells)
+    wide = sum(abs(numbers["reference"][("call", c)] - 1) > probe.CALL_RATIO for c in cells)
+    assert f"It does in {near} of the {len(cells)} conditions and sizes" in page
+    assert f"is missed in {wide} of {len(cells)} by the call build" in page
+    assert wide >= len(cells) - near
+    assert "## What the fixed cost is made of" in page and page.index("## What the fixed cost") < page.index("## Limits")
+    assert "is not measured here" not in page
+
+
+@pytest.mark.parametrize("old, new", [("within 2.6% of", "within 2.7% of"), ("and 53 of its 108", "and 52 of its 108")])
+def test_validator_fails_on_a_changed_readme_sentence(tmp_path, old, new):
+    for folder in ("docs", "tools"):
+        shutil.copytree(ROOT / folder, tmp_path / folder)
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert text.count(old) == 1
+    (tmp_path / "README.md").write_text(text.replace(old, new), encoding="utf-8", newline="")
+    result = subprocess.run([sys.executable, str(tmp_path / "tools" / "validate_evidence.py")],
+                            capture_output=True, text=True, timeout=300)
+    assert result.returncode != 0
+    assert "README does not say what the generation 4 forecast page shows" in result.stderr
