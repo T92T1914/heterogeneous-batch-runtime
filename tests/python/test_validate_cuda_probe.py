@@ -20,6 +20,8 @@ PROTOCOL = Path("docs") / "cuda-probe-protocol.json"
 def copy(tmp_path):
     for folder in ("docs", "tools"):
         shutil.copytree(ROOT / folder, tmp_path / folder)
+    # The validator checks the README sentences that cite the generation 4 page.
+    shutil.copyfile(ROOT / "README.md", tmp_path / "README.md")
     return tmp_path
 
 

@@ -192,8 +192,9 @@ print(f'{len(gen4_rows)} pinned generation 4 rows, the receipt and its link read
 
 # The fixed cost probe under docs/cuda-probe-protocol.json: eight blocks of the call build and the
 # probe build, every call of both, every step of each probe call, and the receipt with its link
-# readings. The receipt must show the protocol committed before the session started. No results
-# page cites these files yet, so the hashes of both CSV files and of the receipt are pinned here.
+# readings. The receipt must show the protocol committed before the session started. The
+# generation 4 page below is made from these files, and the hashes of both CSV files and of the
+# receipt are pinned here as well.
 # A changed CSV with a receipt rewritten to match still fails, and so does a changed reading, date
 # or protocol hash in the receipt. The receipt is hashed with LF line ends, as git keeps it.
 CUDA_PROBE_SHA256 = {'cuda-probe-calls.csv': 'c4487d3187268d502e4f98f76d483b5f2538cefc75f0d3100d7a20db2c6e15d1',

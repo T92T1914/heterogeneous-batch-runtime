@@ -238,6 +238,8 @@ def section(data, numbers):
     require(point_us < (a_probe - a_call) * 1000, "the probe points could now account for the probe build's higher fixed cost")
     gaps = numbers["gaps"]
     worst_gap_us = max(abs(g) for g in gaps.values()) * 1000
+    require(worst_gap_us <= INSIDE_MS * 1000, "the steps of a probe call no longer add up to its own complete time")
+    require(a_sum < a_probe, "the sum of the step medians no longer fits under the probe build's calls")
 
     misfit = [n for n in names if numbers["misfits"][n][0] > FIXED_MISS]
     negative = [n for n in names if fits[n][0] < 0]
@@ -247,13 +249,26 @@ def section(data, numbers):
     require(copy_cell[0] == "masked_reduce" and copy_cell[3] == 1024 and copy_worst == max(
         numbers["misfits"][n][0] for n in names if n not in negative),
         "the copy to the host is no longer the step whose fit misses most at masked reduce 1024")
+    step = numbers["step_medians"]
+    copy_a, copy_b = fits[NAMED_STEPS[0]]
+    copy_fitted = copy_a + copy_b * bytes_moved(copy_cell)
+    copy_median = step[(copy_cell, NAMED_STEPS[0])]
+    copy_before = step[((*copy_cell[:3], 256), NAMED_STEPS[0])]
+    require(copy_fitted > copy_median < copy_before,
+            "the copy to the host at masked reduce 1024 no longer lies under its fit and under its own median at 256")
+    check = {c: step[(c, "check input")] for c in cells}
+    histogram_check = [v for c, v in check.items() if c[0] == "tile_histogram"]
+    masked_check, stencil_check = check[(*cost_model.CONDITIONS[0], 1024)], check[(*cost_model.CONDITIONS[1], 1024)]
+    require(cost_model.CONDITIONS[0][0] == "masked_reduce" and cost_model.CONDITIONS[1][0] == "stencil3x3"
+            and max(histogram_check) < 0.001 < min(masked_check, stencil_check),
+            "check input no longer stays under 1 us in every histogram and over 1 ms for masked reduce and the stencil at 1024")
 
     (busy_low, busy_high), (memory_low, memory_high), reading_count = gpu_load(receipt)
     started, committed = utc(receipt["started_utc"]), utc(receipt["protocol_committed_utc"])
     lead = (started - committed).total_seconds()
     require(0 < lead, "the probe protocol was not committed before the session")
     link_readings = receipt["pcie_link_readings"]
-    require(all((r["gen_current"], r["width_current"]) == (4, 16) for r in link_readings if r["phase"] == "during"),
+    require(any(r["phase"] == "during" for r in link_readings) and all((r["gen_current"], r["width_current"]) == (4, 16) for r in link_readings if r["phase"] == "during"),
             "a reading during the probe session gave another link than generation 4 with 16 lanes")
 
     def us(value_ms):
@@ -294,7 +309,9 @@ def section(data, numbers):
                     for c in cost_model.CONDITIONS]
 
     blocks = ", ".join(protocol["blocks"])
-    september_fixed = cost_model.fit([cost_model.MODELS["complete"](p) for p in cost_model.load()[1]])[0]
+    september_fixed, september_byte = cost_model.fit([cost_model.MODELS["complete"](p) for p in cost_model.load()[1]])
+    require(all(september_fixed > september_byte * bytes_moved((*c, 32)) for c in cost_model.CONDITIONS),
+            "the fixed cost is no longer most of the fitted call at 32 by 32")
     return f"""## What the fixed cost is made of
 
 The September fit gives every complete call a fixed cost of {september_fixed:.6f} ms, which is most of every call at 32 by 32. To find what that cost is made of I timed each step of one complete call with the host clock, under a [probe protocol](cuda-probe-protocol.json) committed at `{receipt['protocol_commit']}` {lead:.0f} seconds before the session started. A probe build of the benchmark and the library reads `std::chrono::steady_clock` after every CUDA call and every host step of each call, and writes those points out only after the call's own timing has ended. With its probe points taken out, its `src/cuda.cu` and `tools/cuda_benchmark.cpp` are byte for byte the files this run was built from, which a test checks by SHA-256. The call build is the complete call with no probe point, the measurement the September run and this run took. Eight blocks ran in the order {blocks}, each one the {protocol['run_rows']} rows of the September protocol, so each build has 20 warm samples of every condition and size. The session started at {started:%H:%M:%S} UTC on {started:%B} {started.day}, {started.year}, from source `{receipt['source']}`, and passed. nvidia-smi read the link every {protocol['pcie_link']['interval_milliseconds']} ms, and every reading during the session gave generation 4 with 16 lanes. It ran on a working desktop at {busy_low} to {busy_high} percent GPU utilization and {memory_low} to {memory_high} MiB in use, from the {reading_count} readings nvidia-smi took beside the session and before and after each block. The [calls](evidence/cuda-probe-calls.csv), the [steps](evidence/cuda-probe-steps.csv) and the [receipt](evidence/cuda-probe-execution.json) are kept as the session wrote them.
@@ -311,7 +328,7 @@ Four steps hold {sum(shares[n] for n in NAMED_STEPS):.1%} of the fixed cost. The
 
 ### Do the steps add up to the call
 
-Not by the protocol's line, and the line could not tell. The protocol counts the steps as adding up to the call in a condition and size when the probe build's median complete call lies within 5% of the call build's. It does in {near} of the {len(cells)} conditions and sizes, with ratios from {min(ratios.values()):.3f} to {max(ratios.values()):.3f}. The same line between the later and the earlier blocks of one build is missed in {wide['call']} of {len(cells)} by the call build, with ratios from {min(reference['call']):.3f} to {max(reference['call']):.3f}, and in {wide['probe']} of {len(cells)} by the probe build, from {min(reference['probe']):.3f} to {max(reference['probe']):.3f}. So the blocks of the call build cross the line against each other at least as often as the probe build crosses it against the call build, and at these sample counts the probe cannot be told apart from the spread between blocks.
+Not by the protocol's line, and the line could not tell. The protocol counts the steps as adding up to the call in a condition and size when the probe build's median complete call lies within 5% of the call build's. It does in {near} of the {len(cells)} conditions and sizes, with ratios from {min(ratios.values()):.3f} to {max(ratios.values()):.3f}. The same line between the later and the earlier blocks of one build is missed in {wide['call']} of {len(cells)} by the call build, with ratios from {min(reference['call']):.3f} to {max(reference['call']):.3f}, and in {wide['probe']} of {len(cells)} by the probe build, from {min(reference['probe']):.3f} to {max(reference['probe']):.3f}. The protocol takes each of those halves from two blocks, so each half median comes from 10 warm samples where each build's whole median comes from 20, which leaves the halves noisier. So the blocks of the call build cross the line against each other at least as often as the probe build crosses it against the call build, and at these sample counts the probe cannot be told apart from the spread between blocks.
 
 ### At 32 by 32
 
@@ -323,7 +340,7 @@ The copy to the host holds {min(small_shares):.0%} to {max(small_shares):.0%} of
 
 ### What does not add up
 
-The fit is a fixed cost and a cost per byte moved, and {len(misfit)} of the {len(names)} steps miss their own medians by more than 25% at some size. The largest miss among the steps with a positive fixed cost is the copy to the host, {copy_worst:.0%} at masked reduce 1024 by 1024. Its step holds the kernels as well as the copy, and the cost model page found the same kind of miss for the complete call, where one fixed cost and one rate per byte cannot follow masked reduce and the stencil at the same time. Check input, allocate host result and return and release result have a negative fixed cost. They are host steps that grow with the image, and a negative intercept under their term per byte is a property of this fit, not a time any step took. The page does not say what the driver does inside any call. With no profiler trace, what happens inside a step below the API call it is named after is not explained.
+The fit is a fixed cost and a cost per byte moved, and {len(misfit)} of the {len(names)} steps miss their own medians by more than 25% at some size. The largest miss among the steps with a positive fixed cost is the copy to the host at masked reduce 1024 by 1024, where its fit gives {copy_fitted * 1000:.2f} us against a median of {copy_median * 1000:.2f} us, {copy_fitted / copy_median:.1f} times over. Its median there is also lower than the {copy_before * 1000:.2f} us of masked reduce at 256 by 256. The page names no cause for either. Check input, allocate host result and return and release result have a negative fixed cost. Check input shows how far apart the workloads lie. It takes {masked_check * 1000:.2f} us for masked reduce at 1024 by 1024 and {stencil_check * 1000:.2f} us for the stencil, while in every histogram it stays between {min(histogram_check) * 1000:.2f} and {max(histogram_check) * 1000:.2f} us at every size. One line through workloads that far apart can cross zero below the smallest calls, so a negative fixed cost is a property of this fit and not a time any step took. The page does not say what the driver does inside any call. With no profiler trace, what happens inside a step below the API call it is named after is not explained.
 """
 
 

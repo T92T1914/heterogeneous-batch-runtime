@@ -339,6 +339,9 @@ def report(data, entries, figure):
     probe_calibration = data["probe_numbers"]["calibration"]
     probe_read = max(c["probe clock read ns"] for c in probe_calibration)
     probe_step = max(c["probe clock step ns"] for c in probe_calibration)
+    require(data["probe"]["receipt"]["source"] != receipt["source"]
+            and data["probe"]["receipt"]["binary_sha256"]["call"] != receipt["binary_sha256"],
+            "the probe session no longer has its own source and binaries")
     ups = {w: next(e for e in entries if e["model"] == "upload" and e["condition"][0] == w and e["side"] == 1024)
            for w in ("masked_reduce", "stencil3x3")}
 
@@ -417,9 +420,9 @@ The GPU rows give the utilization and the memory in use that each receipt record
 {report_cuda_probe.section(data['probe'], data['probe_numbers'])}
 ## Limits
 
-This is one RTX 4090 in one Windows desktop, with one run on each date and five warm samples per condition, at the desktop load each run recorded. Only this run had nvidia-smi polling beside the benchmark. There is no profiler trace and no hardware counter reading, because the counter permission is not granted on this computer and I do not change that setting. The forecast predicts medians, so this page says nothing about the spread of the samples or the first call beyond the spread test above. The September files, the cost model page and the forecast file stay as they are.
+This is one RTX 4090 in one Windows desktop, with one run on each date and five warm samples per condition, at the desktop load each run recorded. Of the two runs this page compares, only the generation 4 run had nvidia-smi polling beside the benchmark, and the probe session polled the same way. There is no profiler trace and no hardware counter reading, because the counter permission is not granted on this computer and I do not change that setting. The forecast predicts medians, so this page says nothing about the spread of the samples or the first call beyond the spread test above. The September files, the cost model page and the forecast file stay as they are.
 
-The probe session ran once, with 20 warm samples of each build per condition and size, at the desktop load its section gives. It times steps on the host clock, which took {probe_read:.1f} ns or less to read and moved in steps of {probe_step:.0f} ns by its calibration, so a step shorter than that can read as zero. Its two builds are other binaries from a later source than this run's, so its fixed costs belong to that session and not to this run or the September one.
+The probe session ran once, with 20 warm samples of each build per condition and size, at the desktop load its section gives. It times steps on the host clock, which took {probe_read:.1f} ns or less to read and moved in steps of {probe_step:.0f} ns by its calibration, so a step shorter than that can read as zero. Its two builds are other binaries from another source revision than this run's, so its fixed costs belong to that session and not to this run or the September one.
 
 ## Reproduce
 
@@ -442,8 +445,8 @@ def readme_sentences(data, entries):
             f"the uploads better with its terms per byte scaled by the ratio the pinned runs measured, and {misses} "
             f"of its {2 * len(entries)} predictions missed by more than 25%.",
             f"The same page times each step of one complete call with the host clock, and the fixed costs of the steps "
-            f"add up to within {abs(a_steps / a_call - 1):.1%} of the call's fitted fixed cost, with {copy:.0%} of it "
-            f"in the copy back to the host, which also waits for the kernels.")
+            f"add up to within {abs(a_steps / a_call - 1):.1%} of the fitted fixed cost of the same session's unprobed "
+            f"calls, with {copy:.0%} of it in the copy back to the host, a step that also holds the wait for the kernels.")
 
 
 def outputs(root=ROOT):

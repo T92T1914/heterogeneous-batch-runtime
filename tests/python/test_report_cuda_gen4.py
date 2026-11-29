@@ -211,6 +211,7 @@ def test_figure_check_fails_when_a_point_moves(tmp_path):
 def test_validator_fails_on_a_changed_page(tmp_path, old, new):
     for folder in ("docs", "tools"):
         shutil.copytree(ROOT / folder, tmp_path / folder)
+    shutil.copyfile(ROOT / "README.md", tmp_path / "README.md")
     page = tmp_path / report.PAGE
     text = page.read_text(encoding="utf-8")
     assert text.count(old) >= 1
@@ -233,23 +234,57 @@ def test_changed_probe_steps_fail(tmp_path):
         report.load(root)
 
 
-def test_the_probe_section_refuses_a_ranking_it_does_not_name():
+def with_fit(name, fixed_ms):
     numbers = dict(DATA["probe_numbers"])
     fits = dict(numbers["step_fits"])
-    a, b = fits["cudaEventRecord"]
-    fits["cudaEventRecord"] = (fits["cudaFree"][0] + 0.001, b)
+    fits[name] = (fixed_ms, fits[name][1])
     numbers["step_fits"] = fits
-    with pytest.raises(SystemExit, match="four largest fixed costs"):
-        report.report_cuda_probe.section(DATA["probe"], numbers)
+    return numbers
+
+
+def with_step_median(cell, name, value_ms):
+    numbers = dict(DATA["probe_numbers"])
+    medians = dict(numbers["step_medians"])
+    medians[(cell, name)] = value_ms
+    numbers["step_medians"] = medians
+    return numbers
+
+
+MASKED_1024 = ("masked_reduce", "uniform", "cuda_baseline", 1024)
+
+
+@pytest.mark.parametrize("numbers, message", [
+    # Two of the named steps change places.
+    (lambda: with_fit("cudaEventRecord", DATA["probe_numbers"]["step_fits"]["cudaFree"][0] + 0.001), "four largest fixed costs"),
+    # A fifth step enters the four the page names.
+    (lambda: with_fit("kernel launch", 0.030), "four largest fixed costs"),
+    # A step outside the four holds more than the share the page gives the rest.
+    (lambda: with_fit("kernel launch", 0.015), "another step holds more"),
+    # A host step no longer has a negative fixed cost, so the page would name the wrong steps.
+    (lambda: with_fit("check input", 0.0001), "negative fixed cost"),
+    # Check input in a histogram grows past what the page says it stays under.
+    (lambda: with_step_median(("tile_histogram", "uniform", "cuda_shared", 1024), "check input", 0.002), "check input no longer"),
+    # The copy to the host at masked reduce 1024 rises above its median at 256.
+    (lambda: with_step_median(MASKED_1024, "cudaMemcpyAsync to host", 0.5), "copy to the host"),
+])
+def test_the_probe_section_refuses_numbers_its_sentences_do_not_fit(numbers, message):
+    with pytest.raises(SystemExit, match=message):
+        report.report_cuda_probe.section(DATA["probe"], numbers())
 
 
 def test_the_page_answers_both_probe_questions_from_the_probe_report():
     page = (ROOT / report.PAGE).read_text(encoding="utf-8")
     numbers = DATA["probe_numbers"]
+    probe = report.report_cuda_probe
     a_steps = sum(a for a, _ in numbers["step_fits"].values())
     assert f"add up to {a_steps:.6f} ms" in page
     assert f"a fixed cost of {numbers['call_fit'][0]:.6f} ms" in page
-    assert "Not by the protocol's line" in page
+    cells = numbers["cells"]
+    near = sum(abs(numbers["medians"][("probe", c)] / numbers["medians"][("call", c)] - 1) <= probe.CALL_RATIO for c in cells)
+    wide = sum(abs(numbers["reference"][("call", c)] - 1) > probe.CALL_RATIO for c in cells)
+    assert f"It does in {near} of the {len(cells)} conditions and sizes" in page
+    assert f"is missed in {wide} of {len(cells)} by the call build" in page
+    assert wide >= len(cells) - near
     assert "## What the fixed cost is made of" in page and page.index("## What the fixed cost") < page.index("## Limits")
     assert "is not measured here" not in page
 
