@@ -190,11 +190,10 @@ print(f'{len(gen4_rows)} pinned generation 4 rows, the receipt and its link read
       'the results and comparison tables, the page citations and the headline passed')
 
 # The September CUDA protocol again at PCIe generation 4 under docs/cuda-gen4-protocol.json. The
-# receipt holds every link reading and names the forecast committed before the run. No results
-# page sets the two side by side yet, so this checks the samples, the receipt, the unchanged
-# protocol and the unchanged forecast. The September files are checked above with execution.json.
-# Until a results page cites the CSV's hash, it is pinned here, so a changed CSV with a receipt
-# rewritten to match still fails.
+# receipt holds every link reading and names the forecast committed before the run. This checks
+# the samples, the receipt, the unchanged protocol and the unchanged forecast. The September files
+# are checked above with execution.json. The CSV's hash stays pinned here as well as cited by the
+# results page below, so a changed CSV with its receipt and page rewritten to match still fails.
 CUDA_GEN4_CSV_SHA256 = '24c6d42a4fbd03658ecde59a82bbb3fae4e93e537cf265712ebcd8b10e83b260'
 spec = importlib.util.spec_from_file_location('run_cuda_gen4', Path(__file__).resolve().parent / 'run_cuda_gen4.py')
 run_cuda_gen4 = importlib.util.module_from_spec(spec)
@@ -232,3 +231,26 @@ if cuda_gen4_problem:
     raise ValueError(cuda_gen4_problem)
 print(f'{cuda_gen4_protocol["run_rows"]} CUDA generation 4 rows, the receipt and its {len(cuda_gen4_readings)} link readings, '
       'the unchanged protocol and the unchanged forecast passed')
+
+# The results page that sets each forecast beside this run's medians, its check table and its
+# figure are made by tools/report_cuda_gen4.py and tools/render_forecast_figure.py from the
+# forecast, the samples, the receipt and the September samples. report_cuda_gen4.py repeats the
+# input checks above and checks the forecast against tools/cost_model.py, so any of those files
+# changing without the page, or the page changing without them, fails here.
+spec = importlib.util.spec_from_file_location('report_cuda_gen4', Path(__file__).resolve().parent / 'report_cuda_gen4.py')
+report_cuda_gen4 = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(report_cuda_gen4)
+forecast_page, forecast_table = report_cuda_gen4.outputs()
+if (root.parent / 'cuda-gen4-results.md').read_text(encoding='utf-8') != forecast_page:
+    raise ValueError('The generation 4 forecast page differs from the forecast and the samples')
+if (root / 'cuda-gen4-forecast-check.csv').read_text(encoding='utf-8') != forecast_table:
+    raise ValueError('The generation 4 forecast check table differs from the forecast and the samples')
+spec = importlib.util.spec_from_file_location('render_forecast_figure', Path(__file__).resolve().parent / 'render_forecast_figure.py')
+render_forecast_figure = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(render_forecast_figure)
+render_forecast_figure.check_outputs()
+for value in (CUDA_GEN4_CSV_SHA256, cuda_gen4_receipt['source'], cuda_gen4_receipt['protocol_commit'],
+              cuda_gen4_receipt['forecast_commit'], cuda_gen4_receipt['forecast_sha256'], cuda_gen4_receipt['binary_sha256']):
+    if value not in forecast_page:
+        raise ValueError(f'The generation 4 forecast page does not cite {value}')
+print('108 forecasts beside the generation 4 medians: the page, the check table, the figure and the page citations passed')

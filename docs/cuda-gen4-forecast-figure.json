@@ -1,0 +1,760 @@
+{
+  "schema_version": 1,
+  "figure": "each forecast of docs/evidence/cost-model-forecast.json against the median the generation 4 run measured",
+  "new_measurement": false,
+  "points": [
+    {
+      "model": "upload",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measured_ms": 0.006144,
+      "scaled_ms": 0.007486828,
+      "unscaled_ms": 0.007864596
+    },
+    {
+      "model": "download",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measured_ms": 0.017408,
+      "scaled_ms": 0.014899808,
+      "unscaled_ms": 0.014900254
+    },
+    {
+      "model": "complete",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measured_ms": 0.346,
+      "scaled_ms": 0.405354688,
+      "unscaled_ms": 0.40651918
+    },
+    {
+      "model": "upload",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measured_ms": 0.072576001,
+      "scaled_ms": 0.036554885,
+      "unscaled_ms": 0.060732069
+    },
+    {
+      "model": "download",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measured_ms": 0.020479999,
+      "scaled_ms": 0.014899808,
+      "unscaled_ms": 0.014900254
+    },
+    {
+      "model": "complete",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measured_ms": 0.7678,
+      "scaled_ms": 0.494880799,
+      "unscaled_ms": 0.569344618
+    },
+    {
+      "model": "upload",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measured_ms": 0.396447986,
+      "scaled_ms": 0.479496713,
+      "unscaled_ms": 0.866331653
+    },
+    {
+      "model": "download",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measured_ms": 0.009248,
+      "scaled_ms": 0.014899808,
+      "unscaled_ms": 0.014900254
+    },
+    {
+      "model": "complete",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measured_ms": 5.8634,
+      "scaled_ms": 1.859088197,
+      "unscaled_ms": 3.050494157
+    },
+    {
+      "model": "upload",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measured_ms": 0.004096,
+      "scaled_ms": 0.003922846,
+      "unscaled_ms": 0.004258641
+    },
+    {
+      "model": "download",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measured_ms": 0.019455999,
+      "scaled_ms": 0.015457154,
+      "unscaled_ms": 0.015913926
+    },
+    {
+      "model": "complete",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measured_ms": 0.4025,
+      "scaled_ms": 0.406458715,
+      "unscaled_ms": 0.408527127
+    },
+    {
+      "model": "upload",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measured_ms": 0.043744002,
+      "scaled_ms": 0.02976112,
+      "unscaled_ms": 0.05125195
+    },
+    {
+      "model": "download",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measured_ms": 0.065024003,
+      "scaled_ms": 0.050604245,
+      "unscaled_ms": 0.079837628
+    },
+    {
+      "model": "complete",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measured_ms": 0.5599,
+      "scaled_ms": 0.565616245,
+      "unscaled_ms": 0.697994573
+    },
+    {
+      "model": "upload",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measured_ms": 0.355103999,
+      "scaled_ms": 0.423487189,
+      "unscaled_ms": 0.767340469
+    },
+    {
+      "model": "download",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measured_ms": 0.503935993,
+      "scaled_ms": 0.586178963,
+      "unscaled_ms": 1.0539131
+    },
+    {
+      "model": "complete",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measured_ms": 4.5259,
+      "scaled_ms": 2.990873842,
+      "unscaled_ms": 5.108927086
+    },
+    {
+      "model": "upload",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measured_ms": 0.004096,
+      "scaled_ms": 0.003563982,
+      "unscaled_ms": 0.003605956
+    },
+    {
+      "model": "download",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measured_ms": 0.020479999,
+      "scaled_ms": 0.015038736,
+      "unscaled_ms": 0.015152929
+    },
+    {
+      "model": "complete",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measured_ms": 0.2969,
+      "scaled_ms": 0.404406089,
+      "unscaled_ms": 0.404793916
+    },
+    {
+      "model": "upload",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measured_ms": 0.007072,
+      "scaled_ms": 0.006793766,
+      "unscaled_ms": 0.009480119
+    },
+    {
+      "model": "download",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measured_ms": 0.018719999,
+      "scaled_ms": 0.017130825,
+      "unscaled_ms": 0.018957911
+    },
+    {
+      "model": "complete",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measured_ms": 0.3405,
+      "scaled_ms": 0.419090265,
+      "unscaled_ms": 0.431500734
+    },
+    {
+      "model": "upload",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measured_ms": 0.061824001,
+      "scaled_ms": 0.056009524,
+      "unscaled_ms": 0.098991184
+    },
+    {
+      "model": "download",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measured_ms": 0.071103998,
+      "scaled_ms": 0.050604245,
+      "unscaled_ms": 0.079837628
+    },
+    {
+      "model": "complete",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measured_ms": 0.5295,
+      "scaled_ms": 0.646458165,
+      "unscaled_ms": 0.845025657
+    },
+    {
+      "model": "upload",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measured_ms": 0.004096,
+      "scaled_ms": 0.003563982,
+      "unscaled_ms": 0.003605956
+    },
+    {
+      "model": "download",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measured_ms": 0.016448,
+      "scaled_ms": 0.015038736,
+      "unscaled_ms": 0.015152929
+    },
+    {
+      "model": "complete",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measured_ms": 0.323,
+      "scaled_ms": 0.404406089,
+      "unscaled_ms": 0.404793916
+    },
+    {
+      "model": "upload",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measured_ms": 0.007168,
+      "scaled_ms": 0.006793766,
+      "unscaled_ms": 0.009480119
+    },
+    {
+      "model": "download",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measured_ms": 0.01264,
+      "scaled_ms": 0.017130825,
+      "unscaled_ms": 0.018957911
+    },
+    {
+      "model": "complete",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measured_ms": 0.3186,
+      "scaled_ms": 0.419090265,
+      "unscaled_ms": 0.431500734
+    },
+    {
+      "model": "upload",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measured_ms": 0.063680001,
+      "scaled_ms": 0.056009524,
+      "unscaled_ms": 0.098991184
+    },
+    {
+      "model": "download",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measured_ms": 0.069824003,
+      "scaled_ms": 0.050604245,
+      "unscaled_ms": 0.079837628
+    },
+    {
+      "model": "complete",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measured_ms": 0.5086,
+      "scaled_ms": 0.646458165,
+      "unscaled_ms": 0.845025657
+    },
+    {
+      "model": "upload",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measured_ms": 0.003808,
+      "scaled_ms": 0.003563982,
+      "unscaled_ms": 0.003605956
+    },
+    {
+      "model": "download",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measured_ms": 0.011264,
+      "scaled_ms": 0.015038736,
+      "unscaled_ms": 0.015152929
+    },
+    {
+      "model": "complete",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measured_ms": 0.317,
+      "scaled_ms": 0.404406089,
+      "unscaled_ms": 0.404793916
+    },
+    {
+      "model": "upload",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measured_ms": 0.006912,
+      "scaled_ms": 0.006793766,
+      "unscaled_ms": 0.009480119
+    },
+    {
+      "model": "download",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measured_ms": 0.016543999,
+      "scaled_ms": 0.017130825,
+      "unscaled_ms": 0.018957911
+    },
+    {
+      "model": "complete",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measured_ms": 0.3338,
+      "scaled_ms": 0.419090265,
+      "unscaled_ms": 0.431500734
+    },
+    {
+      "model": "upload",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measured_ms": 0.061728001,
+      "scaled_ms": 0.056009524,
+      "unscaled_ms": 0.098991184
+    },
+    {
+      "model": "download",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measured_ms": 0.070528001,
+      "scaled_ms": 0.050604245,
+      "unscaled_ms": 0.079837628
+    },
+    {
+      "model": "complete",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measured_ms": 0.4811,
+      "scaled_ms": 0.646458165,
+      "unscaled_ms": 0.845025657
+    },
+    {
+      "model": "upload",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measured_ms": 0.004096,
+      "scaled_ms": 0.003563982,
+      "unscaled_ms": 0.003605956
+    },
+    {
+      "model": "download",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measured_ms": 0.01024,
+      "scaled_ms": 0.015038736,
+      "unscaled_ms": 0.015152929
+    },
+    {
+      "model": "complete",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measured_ms": 0.3351,
+      "scaled_ms": 0.404406089,
+      "unscaled_ms": 0.404793916
+    },
+    {
+      "model": "upload",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measured_ms": 0.006144,
+      "scaled_ms": 0.006793766,
+      "unscaled_ms": 0.009480119
+    },
+    {
+      "model": "download",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measured_ms": 0.013568,
+      "scaled_ms": 0.017130825,
+      "unscaled_ms": 0.018957911
+    },
+    {
+      "model": "complete",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measured_ms": 0.4494,
+      "scaled_ms": 0.419090265,
+      "unscaled_ms": 0.431500734
+    },
+    {
+      "model": "upload",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measured_ms": 0.063040003,
+      "scaled_ms": 0.056009524,
+      "unscaled_ms": 0.098991184
+    },
+    {
+      "model": "download",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measured_ms": 0.065471999,
+      "scaled_ms": 0.050604245,
+      "unscaled_ms": 0.079837628
+    },
+    {
+      "model": "complete",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measured_ms": 0.5839,
+      "scaled_ms": 0.646458165,
+      "unscaled_ms": 0.845025657
+    }
+  ],
+  "sources_sha256": {
+    "docs/evidence/cost-model-forecast.json": "fa26f7c3b8a8ed492ca3858b5278ecbf6f30c77847682cda78ffcb3d01473497",
+    "docs/evidence/cuda-gen4.csv": "24c6d42a4fbd03658ecde59a82bbb3fae4e93e537cf265712ebcd8b10e83b260",
+    "docs/evidence/cuda-gen4-execution.json": "7fcb03d48af5e6d5159223d22fa3601183efd3e45461896e931f08fc57826c8a",
+    "docs/evidence/baseline-cuda.csv": "a83f16d5046ff83d719578aad2a5fce03da5b51f2c63a63b3e0b856f75002f11"
+  },
+  "palette": {
+    "repository": "https://github.com/T92T1914/clair-obscur-themes",
+    "file": "tokens-monochrome.json",
+    "version": "1.0.0",
+    "revision": "4693831b51f2b3fa268d830fd9b977fb70c83e3d"
+  },
+  "palette_roles": [
+    "canvas",
+    "text",
+    "muted",
+    "border"
+  ],
+  "renderer": "tools/render_forecast_figure.py",
+  "spacing_px": {
+    "title_to_subtitle": 16,
+    "subtitle_to_key": 28,
+    "key_gap": 40,
+    "key_rows": 14,
+    "key_mark": 44,
+    "key_mark_gap": 14,
+    "before_panels": 48,
+    "title_to_plot": 20,
+    "tick": 8,
+    "tick_label": 10,
+    "axis_label": 12,
+    "before_footer": 48,
+    "footer_lines": 14,
+    "below_footer": 49,
+    "frame": 2,
+    "identity": 2.5,
+    "band": 2,
+    "stick": 1.5,
+    "marker": 15,
+    "key_marker": 22,
+    "ring": 2,
+    "line_spacing": 1.3
+  },
+  "layouts": {
+    "cuda-gen4-forecast-obscur": {
+      "width": 1800,
+      "height": 1252,
+      "margin": 72,
+      "sizes_pt": {
+        "title": 40,
+        "subtitle": 30,
+        "panel_title": 32,
+        "body": 30,
+        "footer": 30
+      },
+      "panels": [
+        {
+          "model": "upload",
+          "plot": [
+            231.29,
+            524.408,
+            340.71
+          ],
+          "log10_limits": [
+            -2.568064,
+            0.057684
+          ],
+          "ticks": [
+            0.01,
+            0.1,
+            1
+          ]
+        },
+        {
+          "model": "download",
+          "plot": [
+            809.29,
+            524.408,
+            340.71
+          ],
+          "log10_limits": [
+            -2.153952,
+            0.142805
+          ],
+          "ticks": [
+            0.01,
+            0.1,
+            1
+          ]
+        },
+        {
+          "model": "complete",
+          "plot": [
+            1387.29,
+            524.408,
+            340.71
+          ],
+          "log10_limits": [
+            -0.64739,
+            0.88815
+          ],
+          "ticks": [
+            0.3,
+            1,
+            3
+          ]
+        }
+      ]
+    },
+    "cuda-gen4-forecast-obscur-narrow": {
+      "width": 960,
+      "height": 3779,
+      "margin": 48,
+      "sizes_pt": {
+        "title": 40,
+        "subtitle": 33,
+        "panel_title": 34,
+        "body": 33,
+        "footer": 33
+      },
+      "panels": [
+        {
+          "model": "upload",
+          "plot": [
+            221.144,
+            795.029,
+            620
+          ],
+          "log10_limits": [
+            -2.568064,
+            0.057684
+          ],
+          "ticks": [
+            0.01,
+            0.1,
+            1
+          ]
+        },
+        {
+          "model": "download",
+          "plot": [
+            221.144,
+            1681.079,
+            620
+          ],
+          "log10_limits": [
+            -2.153952,
+            0.142805
+          ],
+          "ticks": [
+            0.01,
+            0.1,
+            1
+          ]
+        },
+        {
+          "model": "complete",
+          "plot": [
+            221.144,
+            2567.129,
+            620
+          ],
+          "log10_limits": [
+            -0.64739,
+            0.88815
+          ],
+          "ticks": [
+            0.3,
+            1,
+            3
+          ]
+        }
+      ]
+    }
+  },
+  "typography": {
+    "files": {
+      "Regular": {
+        "postscript": "Inter-Regular",
+        "weight": 400,
+        "sha256": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82",
+        "italic": false
+      },
+      "SemiBold": {
+        "postscript": "Inter-SemiBold",
+        "weight": 600,
+        "sha256": "78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3",
+        "italic": false
+      },
+      "Bold": {
+        "postscript": "Inter-Bold",
+        "weight": 700,
+        "sha256": "288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f",
+        "italic": false
+      }
+    },
+    "vertical_metrics": {
+      "ascent_em": 0.96875,
+      "descent_em": 0.2412109375
+    },
+    "svg": "Outlined labels",
+    "font_binaries_distributed": false
+  },
+  "inputs_sha256_lf": {
+    "docs/figure-tokens-obscur.json": "3d2af60fb37b5a07d614b3cd89b60a07139f2a487853229c6ff71a719d50bb39",
+    "tools/render_forecast_figure.py": "fe6f4cacadff9a6bf87bbb2753361b8d8fa99f1a935c1b9c8159e289889e72f1"
+  },
+  "outputs_sha256": {
+    "docs/cuda-gen4-forecast-obscur.png": "6ff17700e7c8b63e6829fe7789d6792c8ec42ef098ae725aec2958943d79345d",
+    "docs/cuda-gen4-forecast-obscur.svg": "5bb130ddc4e278c7b806b9966571b444eb9cbc748ff06bc8ea438d8c99e2d16c",
+    "docs/cuda-gen4-forecast-obscur-narrow.png": "baba0764ef894d4dee6d5a6b92f9421491cc77f7abf5903aeb70466058e892ed",
+    "docs/cuda-gen4-forecast-obscur-narrow.svg": "029eed5d5b3d23e7db211a18358a2dcf50046097d8af74070b1df5b331f6ed7c"
+  }
+}
