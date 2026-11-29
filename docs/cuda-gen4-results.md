@@ -9,22 +9,22 @@ Before I ran the [September CUDA protocol](cuda-protocol.json) again with the ca
 
 The uploads fit the scaled forecast better by all three measures I used. The scaled forecast came closer in 11 of the 18 conditions and the unscaled one in 7. The median absolute error was 12% scaled and 33% unscaled. The scaled forecast missed by more than 25% in 2 conditions and the unscaled one in 11. That does not say what the link was in September. The ratio came from two runs at known links, and this run differs from the September run in more than the link, as [the two runs](#the-two-runs) lists.
 
-The downloads fit the unscaled forecast better by all three measures. The scaled forecast came closer in 8 of the 18 conditions and the unscaled one in 10. The median absolute error was 26% scaled and 22% unscaled. The scaled forecast missed by more than 25% in 10 conditions and the unscaled one in 8. The complete calls fit the scaled forecast better by all three measures. The scaled forecast came closer in 14 of the 18 conditions and the unscaled one in 4. The median absolute error was 25% scaled and 27% unscaled. The scaled forecast missed by more than 25% in 10 conditions and the unscaled one in 12. In all, 53 of the 108 predictions missed by more than 25%, 22 scaled and 31 unscaled. The reasons below put 19 of those misses on the fit, 13 on the spread of the samples, 14 on the time per byte and 7 on a fixed term that moved for a reason this page does not explain.
+The downloads fit the unscaled forecast better by all three measures. The scaled forecast came closer in 8 of the 18 conditions and the unscaled one in 10. In 3 of those conditions the two forecasts differ by less than 0.000001 ms, so without them the count is 7 to 8. The median absolute error was 26% scaled and 22% unscaled. The scaled forecast missed by more than 25% in 10 conditions and the unscaled one in 8. The complete calls fit the scaled forecast better by all three measures. The scaled forecast came closer in 14 of the 18 conditions and the unscaled one in 4. The median absolute error was 25% scaled and 27% unscaled. The scaled forecast missed by more than 25% in 10 conditions and the unscaled one in 12. In all, 53 of the 108 predictions missed by more than 25%, 22 scaled and 31 unscaled. The reasons below put 19 of those misses on the fit, give 15 a fall no larger than the byte part and leave 19 not explained. By the spread test, the samples separate the two runs in every miss.
 
 The largest relative errors are the unscaled uploads of masked reduce and the stencil at 1024, +119% and +116%, where the measured upload fell to 0.52 and 0.53 of September's and the unscaled forecast assumes no change in the time per byte. The largest miss in time is the complete call of masked reduce at 1024, measured at 5.86340 ms against 1.85909 scaled and 3.05049 unscaled. The fit had already missed that condition's September median by -56%, because one fixed cost and one rate per byte cannot follow masked reduce and the stencil at the same time, as the cost model page found. Scaling made it worse. The scaled forecast divides the complete call's term per byte too, although that term also holds host work that grows with the image.
 
-In the fit, every complete call at 32 by 32 is mostly fixed cost. The measured medians at that size changed from September by -0.233 to +0.034 ms, while the fit gives all the bytes those calls move at most 0.0046 ms. In this model a change of link speed moves only the bytes, so neither forecast could follow those changes, and 2 of the 6 misses at that size are a fixed term that moved. What the fixed cost of one call is made of is not measured here.
+In the fit, every complete call at 32 by 32 is mostly fixed cost. The measured medians at that size changed from September by -0.233 to +0.034 ms, while the fit gives all the bytes those calls move at most 0.0046 ms. In this model a change of link speed moves only the bytes, so neither forecast could follow those changes, and 6 of the 6 misses at that size are not explained. What the fixed cost of one call is made of is not measured here.
 
 ## How the comparison works
 
 The forecast file says what it predicts: for each of the six CUDA conditions at each of the three sizes, the median of the five warm samples of the upload interval, the download interval and the complete call on the host clock. The first call of each condition is left out, as it is on the September pages. A prediction more than 25% from the measured median counts as a miss, the line the cost model page uses. The file does not say how the two forecasts would be compared, and on November 27, 2026, before this page existed, I had already counted from the same two files which forecast came closer on the uploads. So the three measures above were chosen after that count, and the page reports all three for every model.
 
-Every miss gets a reason by one rule that the script applies the same way to every row. The forecast divided by the measurement splits exactly into two factors. The first is how far the fit missed this condition's own September median, the Fit to September column. The second is how far the change from September that the forecast assumed differs from the change the run measured. The reason is the first of these that holds.
+Every miss gets a reason by one rule that the script applies the same way to every row. I wrote the rule for this page after the run, so it sorts the misses and is not a test committed beforehand. The forecast divided by the measurement splits exactly into two factors. The first is how far the fit missed this condition's own September median, the Fit to September column. The second is how far the change from September that the forecast assumed differs from the change the run measured. The reason is the first of these that holds.
 
-1. Fit. The fit's miss in September is the larger of the two factors, so the two term form does not follow this condition even on the samples it was fitted to.
-2. Spread. The five warm samples of the two runs overlap, so the two medians are no farther apart than samples within one run.
-3. Per byte. The median fell from September by no more than the part of the fit that grows with bytes, so the time per byte changed by another factor than the forecast assumed. That factor is 1 for the unscaled forecast and 1 over 1.8187 for the scaled one.
-4. Fixed term. The median rose from September, or fell by more than all of its bytes could account for. A change of link speed moves only the term per byte in this model, so it can do neither, and the page names no cause. These are marked not explained.
+1. Fit. The fit's miss in September is the larger of the two factors, compared by the size of their logarithms. The miss then comes more from the fit than from the change between the runs, even where the fit's own error is under 25%.
+2. Spread. Each run's median lies within the range of the other run's five warm samples, so the samples do not separate the two runs. In 13 more misses the two ranges overlap but a median lies outside the other run's range, and this test does not count them.
+3. Byte part. The median fell from September by no more than the part of the fit that grows with bytes, so a change in the time per byte alone could give it, by another factor than the forecast assumed, which is 1 for the unscaled forecast and 1 over 1.8187 for the scaled one. The test cannot tell that from a change in the fixed part, and the 32 by 32 rows show the fixed part moving between the runs too.
+4. Not explained. The median rose from September, or fell by more than all of its bytes could account for. In this model a change of link speed moves only the term per byte, so it can do neither, and the page names no cause.
 
 The rule names where in the model a miss sits. It does not say why the hardware behaved that way. [The full check table](evidence/cuda-gen4-forecast-check.csv) holds both factors, the sample ranges of both runs and the reason for each of the 108 predictions.
 
@@ -32,14 +32,14 @@ The rule names where in the model a miss sits. It does not say why the hardware 
 
 All durations are milliseconds. September is the median of the five warm samples of the September run, and Measured is the median of the five warm samples of this run. Fit to September is how far the fitted model at the September point lies from the September median, which is the same for both forecasts. The fitted terms are a latency of 0.003513 ms per copy and 0.095478 ms per MiB for the upload, 0.014899 ms per copy and 0.129877 ms per MiB for the download, and a fixed cost of 0.403932 ms with 0.294062 ms per MiB moved for the complete call. Scaled, the terms per MiB are 0.052497, 0.071410 and 0.161684 ms.
 
-| Model | Forecast | Closer | Median absolute error | Misses | Fit | Spread | Per byte | Fixed term |
+| Model | Forecast | Closer | Median absolute error | Misses | Fit | Spread | Byte part | Not explained |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Upload | scaled | 11 of 18 | 12% | 2 | 2 | 0 | 0 | 0 |
 | Upload | unscaled | 7 of 18 | 33% | 11 | 2 | 0 | 9 | 0 |
-| Download | scaled | 8 of 18 | 26% | 10 | 5 | 4 | 0 | 1 |
-| Download | unscaled | 10 of 18 | 22% | 8 | 2 | 4 | 1 | 1 |
-| Complete call | scaled | 14 of 18 | 25% | 10 | 5 | 2 | 1 | 2 |
-| Complete call | unscaled | 4 of 18 | 27% | 12 | 3 | 3 | 3 | 3 |
+| Download | scaled | 8 of 18 | 26% | 10 | 5 | 0 | 0 | 5 |
+| Download | unscaled | 10 of 18 | 22% | 8 | 2 | 0 | 1 | 5 |
+| Complete call | scaled | 14 of 18 | 25% | 10 | 5 | 0 | 1 | 4 |
+| Complete call | unscaled | 4 of 18 | 27% | 12 | 3 | 0 | 4 | 5 |
 
 Closer counts the conditions where that forecast's error was the smaller of the two. The reason columns count the misses.
 
@@ -49,22 +49,22 @@ Closer counts the conditions where that forecast's error was the smaller of the 
 | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- |
 | masked reduce | 32 | 0.00605 | 0.00614 | +30% | 0.00749 | +22% | 0.00786 | +28% miss, fit |
 | masked reduce | 256 | 0.09933 | 0.07258 | -39% | 0.03655 | -50% miss, fit | 0.06073 | -16% |
-| masked reduce | 1024 | 0.76918 | 0.39645 | +13% | 0.47950 | +21% | 0.86633 | +119% miss, per byte |
+| masked reduce | 1024 | 0.76918 | 0.39645 | +13% | 0.47950 | +21% | 0.86633 | +119% miss, byte part |
 | stencil | 32 | 0.00509 | 0.00410 | -16% | 0.00392 | -4% | 0.00426 | +4% |
 | stencil | 256 | 0.06774 | 0.04374 | -24% | 0.02976 | -32% miss, fit | 0.05125 | +17% |
-| stencil | 1024 | 0.67309 | 0.35510 | +14% | 0.42349 | +19% | 0.76734 | +116% miss, per byte |
+| stencil | 1024 | 0.67309 | 0.35510 | +14% | 0.42349 | +19% | 0.76734 | +116% miss, byte part |
 | histogram, uniform, global bins | 32 | 0.00410 | 0.00410 | -12% | 0.00356 | -13% | 0.00361 | -12% |
-| histogram, uniform, global bins | 256 | 0.00899 | 0.00707 | +5% | 0.00679 | -4% | 0.00948 | +34% miss, per byte |
-| histogram, uniform, global bins | 1024 | 0.11382 | 0.06182 | -13% | 0.05601 | -9% | 0.09899 | +60% miss, per byte |
+| histogram, uniform, global bins | 256 | 0.00899 | 0.00707 | +5% | 0.00679 | -4% | 0.00948 | +34% miss, byte part |
+| histogram, uniform, global bins | 1024 | 0.11382 | 0.06182 | -13% | 0.05601 | -9% | 0.09899 | +60% miss, byte part |
 | histogram, uniform, shared bins | 32 | 0.00410 | 0.00410 | -12% | 0.00356 | -13% | 0.00361 | -12% |
 | histogram, uniform, shared bins | 256 | 0.00819 | 0.00717 | +16% | 0.00679 | -5% | 0.00948 | +32% miss, fit |
-| histogram, uniform, shared bins | 1024 | 0.10480 | 0.06368 | -6% | 0.05601 | -12% | 0.09899 | +55% miss, per byte |
+| histogram, uniform, shared bins | 1024 | 0.10480 | 0.06368 | -6% | 0.05601 | -12% | 0.09899 | +55% miss, byte part |
 | histogram, one bin, global bins | 32 | 0.00410 | 0.00381 | -12% | 0.00356 | -6% | 0.00361 | -5% |
-| histogram, one bin, global bins | 256 | 0.00819 | 0.00691 | +16% | 0.00679 | -2% | 0.00948 | +37% miss, per byte |
-| histogram, one bin, global bins | 1024 | 0.10768 | 0.06173 | -8% | 0.05601 | -9% | 0.09899 | +60% miss, per byte |
+| histogram, one bin, global bins | 256 | 0.00819 | 0.00691 | +16% | 0.00679 | -2% | 0.00948 | +37% miss, byte part |
+| histogram, one bin, global bins | 1024 | 0.10768 | 0.06173 | -8% | 0.05601 | -9% | 0.09899 | +60% miss, byte part |
 | histogram, one bin, shared bins | 32 | 0.00410 | 0.00410 | -12% | 0.00356 | -13% | 0.00361 | -12% |
-| histogram, one bin, shared bins | 256 | 0.00819 | 0.00614 | +16% | 0.00679 | +11% | 0.00948 | +54% miss, per byte |
-| histogram, one bin, shared bins | 1024 | 0.10797 | 0.06304 | -8% | 0.05601 | -11% | 0.09899 | +57% miss, per byte |
+| histogram, one bin, shared bins | 256 | 0.00819 | 0.00614 | +16% | 0.00679 | +11% | 0.00948 | +54% miss, byte part |
+| histogram, one bin, shared bins | 1024 | 0.10797 | 0.06304 | -8% | 0.05601 | -11% | 0.09899 | +57% miss, byte part |
 
 ### Download
 
@@ -72,20 +72,20 @@ Closer counts the conditions where that forecast's error was the smaller of the 
 | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- |
 | masked reduce | 32 | 0.02067 | 0.01741 | -28% | 0.01490 | -14% | 0.01490 | -14% |
 | masked reduce | 256 | 0.02048 | 0.02048 | -27% | 0.01490 | -27% miss, fit | 0.01490 | -27% miss, fit |
-| masked reduce | 1024 | 0.02566 | 0.00925 | -42% | 0.01490 | +61% miss, fixed term, not explained | 0.01490 | +61% miss, fixed term, not explained |
+| masked reduce | 1024 | 0.02566 | 0.00925 | -42% | 0.01490 | +61% miss, not explained | 0.01490 | +61% miss, not explained |
 | stencil | 32 | 0.01331 | 0.01946 | +20% | 0.01546 | -21% | 0.01591 | -18% |
 | stencil | 256 | 0.09546 | 0.06502 | -16% | 0.05060 | -22% | 0.07984 | +23% |
-| stencil | 1024 | 0.73354 | 0.50394 | +44% | 0.58618 | +16% | 1.05391 | +109% miss, per byte |
-| histogram, uniform, global bins | 32 | 0.01331 | 0.02048 | +14% | 0.01504 | -27% miss, spread | 0.01515 | -26% miss, spread |
+| stencil | 1024 | 0.73354 | 0.50394 | +44% | 0.58618 | +16% | 1.05391 | +109% miss, byte part |
+| histogram, uniform, global bins | 32 | 0.01331 | 0.02048 | +14% | 0.01504 | -27% miss, not explained | 0.01515 | -26% miss, not explained |
 | histogram, uniform, global bins | 256 | 0.02259 | 0.01872 | -16% | 0.01713 | -8% | 0.01896 | +1% |
 | histogram, uniform, global bins | 1024 | 0.10509 | 0.07110 | -24% | 0.05060 | -29% miss, fit | 0.07984 | +12% |
 | histogram, uniform, shared bins | 32 | 0.01258 | 0.01645 | +20% | 0.01504 | -9% | 0.01515 | -8% |
-| histogram, uniform, shared bins | 256 | 0.02560 | 0.01264 | -26% | 0.01713 | +36% miss, spread | 0.01896 | +50% miss, spread |
+| histogram, uniform, shared bins | 256 | 0.02560 | 0.01264 | -26% | 0.01713 | +36% miss, not explained | 0.01896 | +50% miss, not explained |
 | histogram, uniform, shared bins | 1024 | 0.09773 | 0.06982 | -18% | 0.05060 | -28% miss, fit | 0.07984 | +14% |
-| histogram, one bin, global bins | 32 | 0.01331 | 0.01126 | +14% | 0.01504 | +34% miss, spread | 0.01515 | +35% miss, spread |
+| histogram, one bin, global bins | 32 | 0.01331 | 0.01126 | +14% | 0.01504 | +34% miss, not explained | 0.01515 | +35% miss, not explained |
 | histogram, one bin, global bins | 256 | 0.02355 | 0.01654 | -20% | 0.01713 | +4% | 0.01896 | +15% |
 | histogram, one bin, global bins | 1024 | 0.09683 | 0.07053 | -18% | 0.05060 | -28% miss, fit | 0.07984 | +13% |
-| histogram, one bin, shared bins | 32 | 0.01331 | 0.01024 | +14% | 0.01504 | +47% miss, spread | 0.01515 | +48% miss, spread |
+| histogram, one bin, shared bins | 32 | 0.01331 | 0.01024 | +14% | 0.01504 | +47% miss, not explained | 0.01515 | +48% miss, not explained |
 | histogram, one bin, shared bins | 256 | 0.01536 | 0.01357 | +23% | 0.01713 | +26% miss, fit | 0.01896 | +40% miss, fit |
 | histogram, one bin, shared bins | 1024 | 0.09411 | 0.06547 | -15% | 0.05060 | -23% | 0.07984 | +22% |
 
@@ -98,25 +98,25 @@ Closer counts the conditions where that forecast's error was the smaller of the 
 | masked reduce | 1024 | 6.92920 | 5.86340 | -56% | 1.85909 | -68% miss, fit | 3.05049 | -48% miss, fit |
 | stencil | 32 | 0.36820 | 0.40250 | +11% | 0.40646 | +1% | 0.40853 | +1% |
 | stencil | 256 | 0.73960 | 0.55990 | -6% | 0.56562 | +1% | 0.69799 | +25% |
-| stencil | 1024 | 5.23190 | 4.52590 | -2% | 2.99087 | -34% miss, per byte | 5.10893 | +13% |
-| histogram, uniform, global bins | 32 | 0.52980 | 0.29690 | -24% | 0.40441 | +36% miss, fixed term, not explained | 0.40479 | +36% miss, fixed term, not explained |
-| histogram, uniform, global bins | 256 | 0.45430 | 0.34050 | -5% | 0.41909 | +23% | 0.43150 | +27% miss, fixed term, not explained |
-| histogram, uniform, global bins | 1024 | 0.85240 | 0.52950 | -1% | 0.64646 | +22% | 0.84503 | +60% miss, spread |
-| histogram, uniform, shared bins | 32 | 0.39580 | 0.32300 | +2% | 0.40441 | +25% miss, spread | 0.40479 | +25% miss, spread |
+| stencil | 1024 | 5.23190 | 4.52590 | -2% | 2.99087 | -34% miss, byte part | 5.10893 | +13% |
+| histogram, uniform, global bins | 32 | 0.52980 | 0.29690 | -24% | 0.40441 | +36% miss, not explained | 0.40479 | +36% miss, not explained |
+| histogram, uniform, global bins | 256 | 0.45430 | 0.34050 | -5% | 0.41909 | +23% | 0.43150 | +27% miss, not explained |
+| histogram, uniform, global bins | 1024 | 0.85240 | 0.52950 | -1% | 0.64646 | +22% | 0.84503 | +60% miss, byte part |
+| histogram, uniform, shared bins | 32 | 0.39580 | 0.32300 | +2% | 0.40441 | +25% miss, not explained | 0.40479 | +25% miss, not explained |
 | histogram, uniform, shared bins | 256 | 0.34730 | 0.31860 | +24% | 0.41909 | +32% miss, fit | 0.43150 | +35% miss, fit |
-| histogram, uniform, shared bins | 1024 | 0.65620 | 0.50860 | +29% | 0.64646 | +27% miss, fit | 0.84503 | +66% miss, per byte |
-| histogram, one bin, global bins | 32 | 0.36600 | 0.31700 | +11% | 0.40441 | +28% miss, spread | 0.40479 | +28% miss, spread |
-| histogram, one bin, global bins | 256 | 0.50880 | 0.33380 | -15% | 0.41909 | +26% miss, fixed term, not explained | 0.43150 | +29% miss, fixed term, not explained |
-| histogram, one bin, global bins | 1024 | 0.71980 | 0.48110 | +17% | 0.64646 | +34% miss, fit | 0.84503 | +76% miss, per byte |
+| histogram, uniform, shared bins | 1024 | 0.65620 | 0.50860 | +29% | 0.64646 | +27% miss, fit | 0.84503 | +66% miss, byte part |
+| histogram, one bin, global bins | 32 | 0.36600 | 0.31700 | +11% | 0.40441 | +28% miss, not explained | 0.40479 | +28% miss, not explained |
+| histogram, one bin, global bins | 256 | 0.50880 | 0.33380 | -15% | 0.41909 | +26% miss, not explained | 0.43150 | +29% miss, not explained |
+| histogram, one bin, global bins | 1024 | 0.71980 | 0.48110 | +17% | 0.64646 | +34% miss, fit | 0.84503 | +76% miss, byte part |
 | histogram, one bin, shared bins | 32 | 0.43040 | 0.33510 | -6% | 0.40441 | +21% | 0.40479 | +21% |
 | histogram, one bin, shared bins | 256 | 0.46460 | 0.44940 | -7% | 0.41909 | -7% | 0.43150 | -4% |
-| histogram, one bin, shared bins | 1024 | 0.82530 | 0.58390 | +2% | 0.64646 | +11% | 0.84503 | +45% miss, per byte |
+| histogram, one bin, shared bins | 1024 | 0.82530 | 0.58390 | +2% | 0.64646 | +11% | 0.84503 | +45% miss, byte part |
 
 ## The two runs
 
-The run started at 20:58:31 UTC on November 27, 2026, from source `7f3cda9bcda272c368ae10188e1c99d8363cbba7`, and passed. Its [execution receipt](evidence/cuda-gen4-execution.json) names the protocol commit `563c7d266d53d7ba9e2a9f3aec69c889293af551` and the forecast commit `35a54c415557e0e66991937f08c36128021aeeba`, both older than the run, the forecast file's SHA-256 `fa26f7c3b8a8ed492ca3858b5278ecbf6f30c77847682cda78ffcb3d01473497`, the binary, the compilers and every link reading. Its [samples](evidence/cuda-gen4.csv) hold all 180 rows, with SHA-256 `24c6d42a4fbd03658ecde59a82bbb3fae4e93e537cf265712ebcd8b10e83b260`. The benchmark ran for 0.30 s. nvidia-smi read the link every 50 ms, and all 7 readings gave generation 4 with 16 lanes, both as the current link and as its maximum.
+The run started at 20:58:31 UTC on November 27, 2026, from source `7f3cda9bcda272c368ae10188e1c99d8363cbba7`, and passed. Its [execution receipt](evidence/cuda-gen4-execution.json) names the protocol commit `563c7d266d53d7ba9e2a9f3aec69c889293af551` and the forecast commit `35a54c415557e0e66991937f08c36128021aeeba`, both in the history of that source, which the runner checks before the first sample, the forecast file's SHA-256 `fa26f7c3b8a8ed492ca3858b5278ecbf6f30c77847682cda78ffcb3d01473497`, the binary, the compilers and every link reading. Its [samples](evidence/cuda-gen4.csv) hold all 180 rows, with SHA-256 `24c6d42a4fbd03658ecde59a82bbb3fae4e93e537cf265712ebcd8b10e83b260`. The benchmark ran for 0.30 s. nvidia-smi read the link every 50 ms, and all 7 readings gave generation 4 with 16 lanes, both as the current link and as its maximum.
 
-The two runs differ in more than the link. [The protocol](cuda-gen4-protocol.json) keeps the benchmark, its sizes, inputs, iterations and timing boundaries, and the rest is in this table. `src/cuda.cu`, `src/kernels.cpp` and `CMakeLists.txt` changed between the two source revisions, while `tools/cuda_benchmark.cpp` did not. So this page claims no cause for any difference between the two runs, the link included.
+The two runs differ in more than the link. [The protocol](cuda-gen4-protocol.json) keeps the benchmark, its sizes, inputs, iterations and timing boundaries, and the rest is in this table. Between the two source revisions `CMakeLists.txt`, `src/cuda.cu`, `src/cuda_faults.hpp`, `src/kernels.cpp` and `include/hbr/cuda.hpp` changed, among the files the CUDA benchmark is built from, while `tools/cuda_benchmark.cpp` did not. So this page claims no cause for any difference between the two runs, the link included.
 
 | | September run | Generation 4 run |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ The two runs differ in more than the link. [The protocol](cuda-gen4-protocol.jso
 | Link readings | none | 7, every one generation 4 with 16 lanes |
 | nvidia-smi polling beside the benchmark | no | every 50 ms |
 
-The GPU rows give the utilization and the memory in use that each receipt records. At 1024 by 1024 the masked reduce upload median went from 0.76918 to 0.39645 ms, 1.940 times faster, and the stencil upload from 0.67309 to 0.35510 ms, 1.895 times faster, where the pinned runs gave a ratio of 1.8187.
+The GPU rows give the utilization and the memory in use that each receipt records. At 1024 by 1024 the masked reduce upload median went from 0.76918 to 0.39645 ms, 1.940 times faster, and the stencil upload from 0.67309 to 0.35510 ms, 1.895 times faster, where the pinned runs gave a ratio of 1.8187. These two runs differ in more than the link, as the table shows, so neither ratio says what generation the link was at in September.
 
 ## Limits
 

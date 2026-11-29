@@ -79,6 +79,16 @@ def check_outputs(root=ROOT):
     for name, expected in record["outputs_sha256"].items():
         if ownership.digest(root / name) != expected:
             raise ValueError("Forecast figure output changed: " + name)
+    # The page sizes its picture element from the layouts, so each PNG must have the recorded size.
+    # The size sits in the IHDR chunk right after the signature, which needs no image library.
+    for name in FILES:
+        if name.endswith(".png"):
+            layout = record["layouts"][Path(name).stem]
+            head = (root / name).read_bytes()[:24]
+            if head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+                raise ValueError("Forecast figure is not a PNG: " + name)
+            if (int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")) != (layout["width"], layout["height"]):
+                raise ValueError("Forecast figure size differs from its layout: " + name)
     return record
 
 

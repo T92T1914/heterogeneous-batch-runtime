@@ -749,7 +749,7 @@
   },
   "inputs_sha256_lf": {
     "docs/figure-tokens-obscur.json": "3d2af60fb37b5a07d614b3cd89b60a07139f2a487853229c6ff71a719d50bb39",
-    "tools/render_forecast_figure.py": "cd32262d5d40f2e0946b8ba380bc4bf48fed63ecb2936c7de74f71f5c2f7d9ef"
+    "tools/render_forecast_figure.py": "fe6f4cacadff9a6bf87bbb2753361b8d8fa99f1a935c1b9c8159e289889e72f1"
   },
   "outputs_sha256": {
     "docs/cuda-gen4-forecast-obscur.png": "6ff17700e7c8b63e6829fe7789d6792c8ec42ef098ae725aec2958943d79345d",

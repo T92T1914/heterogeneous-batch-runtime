@@ -12,11 +12,13 @@ writes from the same comparison.
 """
 import argparse
 import csv
+import datetime
 import hashlib
 import io
 import json
 import math
 from pathlib import Path
+import re
 import statistics
 import sys
 
@@ -33,11 +35,34 @@ MISS = cost_model.MISS
 VARIANTS = ("scaled", "unscaled")
 MODEL_TITLES = {"upload": "Upload", "download": "Download", "complete": "Complete call"}
 # A miss gets the first of these that holds. See reason().
-REASONS = ("fit", "spread", "per byte", "fixed term")
+REASONS = ("fit", "spread", "byte part", "not explained")
 # The September run's environment is free text in its receipt. Each value the page names is
 # checked against that text, so the page cannot name one the receipt does not hold.
 SEPTEMBER = {"date": "September 29, 2026", "toolkit": "nvcc 13.4.59", "driver": "617.14",
              "host_compiler": "MSVC 19.44.35228.0", "windows": "build 26200"}
+GEN4_DATE = "November 27, 2026"
+# Two forecasts closer than this are counted, and the page says what the count is without them.
+NEAR_TIE_MS = 1e-6
+
+
+def utc_date(stamp):
+    """The UTC date of an ISO time stamp, written as on the page."""
+    day = datetime.datetime.fromisoformat(stamp).astimezone(datetime.timezone.utc)
+    return f"{day:%B} {day.day}, {day.year}"
+
+
+def september_identity(receipt):
+    """Date, toolkit, driver, host compiler and Windows build, each from its own field of the September receipt."""
+    cuda = receipt["environments"]["cuda"]
+    windows = receipt["environments"]["windows"]
+    toolkit, driver = re.search(r"nvcc (\d+\.\d+\.\d+)", cuda), re.search(r"driver (\d+\.\d+)", cuda)
+    compiler, build = re.search(r"MSVC (\d+\.\d+\.\d+\.\d+)", windows), re.search(r"build (\d+)", windows)
+    require(all((toolkit, driver, compiler, build)), "the September receipt does not name its toolkit, driver and build")
+    require(receipt["measurement"]["gpu_before"].split(", ")[1] == driver.group(1),
+            "the September driver differs between its GPU reading and its environment")
+    return {"date": utc_date(receipt["measurement"]["started_utc"]), "toolkit": f"nvcc {toolkit.group(1)}",
+            "driver": driver.group(1), "host_compiler": f"MSVC {compiler.group(1)}",
+            "windows": f"build {build.group(1)}"}
 
 
 def require(condition, message):
@@ -88,31 +113,38 @@ def load(root=ROOT):
     require(predictions == forecast["predictions"], "the forecast file and tools/cost_model.py disagree")
     september_rows = list(csv.DictReader((cost_model.ROOT / "docs/evidence/baseline-cuda.csv")
                                          .read_text(encoding="utf-8").splitlines()))
-    for name, value in SEPTEMBER.items():
-        if name != "date":
-            require(value in json.dumps(september), f"the September receipt does not hold {value}")
+    require(september_identity(september) == SEPTEMBER,
+            "the September receipt names another date, toolkit, driver, host compiler or Windows build")
+    require(utc_date(receipt["started_utc"]) == GEN4_DATE, "the generation 4 run has another date")
     return {"receipt": receipt, "protocol": protocol, "rows": rows, "forecast": forecast, "ratio": ratio,
             "terms": terms, "points": points, "september": september, "september_rows": september_rows}
 
 
-def reason(fit_error, change_error, september, measured, byte_part, overlap):
+def reason(fit_error, change_error, september, measured, byte_part, unseparated):
     """Name what carries a miss. The forecast over the measurement is (1 + fit_error) * (1 + change_error).
 
-    fit: the fit missed this condition's own September median by more than the change since then.
-    spread: the five warm samples of the two runs overlap, so their medians are no farther apart
-    than samples within a run.
-    per byte: the median fell from September by no more than the fit's part that grows with bytes,
-    so the time per byte changed by another factor than the forecast assumed.
-    fixed term: anything else. The median rose, or fell by more than all its bytes could account
-    for. A change of link speed moves only the term per byte in this model, so it cannot do either.
+    The two factors are compared by the size of their logarithms, so a factor of 2 and one of 1/2 tie.
+    fit: the fit's own miss of this condition's September median is the larger factor.
+    spread: each run's median lies within the range of the other run's five warm samples, so the
+    samples do not separate the runs.
+    byte part: the median fell from September by no more than the fit's part that grows with bytes,
+    so a change in the time per byte alone could give it. The test cannot tell that from a change
+    in the fixed part.
+    not explained: anything else. The median rose, or fell by more than all its bytes could account for.
     """
     if abs(math.log1p(fit_error)) >= abs(math.log1p(change_error)):
         return "fit"
-    if overlap:
+    if unseparated:
         return "spread"
     if september - byte_part <= measured <= september:
-        return "per byte"
-    return "fixed term"
+        return "byte part"
+    return "not explained"
+
+
+def unseparated(before, after):
+    """True when each set's median lies within the closed range of the other set."""
+    return (min(after) <= statistics.median(before) <= max(after)
+            and min(before) <= statistics.median(after) <= max(before))
 
 
 def compare(data):
@@ -132,7 +164,7 @@ def compare(data):
             measured = statistics.median(after)
             fitted = predicted[field]["unscaled"]
             byte_part = b * x1
-            overlap = max(before) >= min(after) and max(after) >= min(before)
+            together = unseparated(before, after)
             entry = {"model": name, "condition": condition, "side": side, "september": september,
                      "measured": measured, "september_range": (min(before), max(before)),
                      "measured_range": (min(after), max(after)), "fitted": fitted, "byte_part": byte_part,
@@ -144,7 +176,7 @@ def compare(data):
                 miss = abs(error) > MISS
                 entry["forecasts"][variant] = {
                     "value": value, "error": error, "miss": miss, "change_error": change_error,
-                    "reason": reason(entry["fit_error"], change_error, september, measured, byte_part, overlap)
+                    "reason": reason(entry["fit_error"], change_error, september, measured, byte_part, together)
                     if miss else ""}
             entries.append(entry)
     return entries
@@ -187,8 +219,7 @@ def cell(forecast):
     text = pct(forecast["error"])
     if not forecast["miss"]:
         return text
-    named = forecast["reason"] + (", not explained" if forecast["reason"] == "fixed term" else "")
-    return f"{text} miss, {named}"
+    return f"{text} miss, {forecast['reason']}"
 
 
 def report(data, entries, figure):
@@ -210,8 +241,17 @@ def report(data, entries, figure):
             opening = f"The {noun} fit the {winners.pop()} forecast better by all three measures{used}."
         else:
             opening = f"The three measures{used} do not agree on which forecast the {noun} fit better."
+        # Forecasts this close differ only in the last digits of a term per byte times a few bytes.
+        ties = [e for e in entries if e["model"] == name
+                and abs(e["forecasts"]["scaled"]["value"] - e["forecasts"]["unscaled"]["value"]) < NEAR_TIE_MS]
+        tied = ""
+        if ties:
+            won = {v: sum(abs(e["forecasts"][v]["error"]) < abs(e["forecasts"][VARIANTS[1 - i]]["error"]) for e in ties)
+                   for i, v in enumerate(VARIANTS)}
+            tied = (f" In {len(ties)} of those conditions the two forecasts differ by less than {NEAR_TIE_MS:.6f} ms, "
+                    f"so without them the count is {s['closer'] - won['scaled']} to {u['closer'] - won['unscaled']}.")
         return (f"{opening} The scaled forecast came closer in {s['closer']} of the {s['count']} conditions and the "
-                f"unscaled one in {u['closer']}. The median absolute error was {s['median'] * 100:.0f}% scaled and "
+                f"unscaled one in {u['closer']}.{tied} The median absolute error was {s['median'] * 100:.0f}% scaled and "
                 f"{u['median'] * 100:.0f}% unscaled. The scaled forecast missed by more than 25% in {s['misses']} "
                 f"conditions and the unscaled one in {u['misses']}.")
 
@@ -224,7 +264,7 @@ def report(data, entries, figure):
     relative = sorted(((e, v) for e in entries for v in VARIANTS),
                       key=lambda item: -abs(item[0]["forecasts"][item[1]]["error"]))[:2]
     require([(e["model"], e["condition"][0], e["side"], v, e["forecasts"][v]["reason"]) for e, v in relative]
-            == [("upload", "masked_reduce", 1024, "unscaled", "per byte"), ("upload", "stencil3x3", 1024, "unscaled", "per byte")],
+            == [("upload", "masked_reduce", 1024, "unscaled", "byte part"), ("upload", "stencil3x3", 1024, "unscaled", "byte part")],
             "the largest relative errors are no longer the unscaled 1024 uploads the page describes")
     # The sentence about the largest miss names this condition and the reason the cost model page gives.
     require(worst_entry["model"] == "complete" and worst_entry["condition"] == cost_model.CONDITIONS[0]
@@ -234,11 +274,27 @@ def report(data, entries, figure):
     small = [e for e in entries if e["model"] == "complete" and e["side"] == 32]
     moves = [e["measured"] - e["september"] for e in small]
     small_bytes = max(e["byte_part"] for e in small)
-    small_fixed = sum(e["forecasts"][v]["reason"] == "fixed term" for e in small for v in VARIANTS)
+    small_fixed = sum(e["forecasts"][v]["reason"] == "not explained" for e in small for v in VARIANTS)
     small_misses = sum(e["forecasts"][v]["miss"] for e in small for v in VARIANTS)
+    if reason_total["spread"]:
+        reasons_sentence = (f"The reasons below put {reason_total['fit']} of those misses on the fit and "
+                            f"{reason_total['spread']} on samples that do not separate the two runs, give "
+                            f"{reason_total['byte part']} a fall no larger than the byte part and leave "
+                            f"{reason_total['not explained']} not explained.")
+    else:
+        reasons_sentence = (f"The reasons below put {reason_total['fit']} of those misses on the fit, give "
+                            f"{reason_total['byte part']} a fall no larger than the byte part and leave "
+                            f"{reason_total['not explained']} not explained. By the spread test, the samples "
+                            "separate the two runs in every miss.")
+    loose = sum(e["forecasts"][v]["miss"] and e["forecasts"][v]["reason"] != "fit"
+                and max(e["september_range"]) >= e["measured_range"][0]
+                and max(e["measured_range"]) >= e["september_range"][0]
+                and not (e["measured_range"][0] <= e["september"] <= e["measured_range"][1]
+                         and e["september_range"][0] <= e["measured"] <= e["september_range"][1])
+                for e in entries for v in VARIANTS)
 
     def summary_rows():
-        lines = ["| Model | Forecast | Closer | Median absolute error | Misses | Fit | Spread | Per byte | Fixed term |",
+        lines = ["| Model | Forecast | Closer | Median absolute error | Misses | Fit | Spread | Byte part | Not explained |",
                  "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
         for name in cost_model.MODELS:
             for variant in VARIANTS:
@@ -288,22 +344,22 @@ Before I ran the [September CUDA protocol](cuda-protocol.json) again with the ca
 
 {verdict('upload', ' I used')} That does not say what the link was in September. The ratio came from two runs at known links, and this run differs from the September run in more than the link, as [the two runs](#the-two-runs) lists.
 
-{verdict('download')} {verdict('complete')} In all, {total['scaled'] + total['unscaled']} of the {2 * len(entries)} predictions missed by more than 25%, {total['scaled']} scaled and {total['unscaled']} unscaled. The reasons below put {reason_total['fit']} of those misses on the fit, {reason_total['spread']} on the spread of the samples, {reason_total['per byte']} on the time per byte and {reason_total['fixed term']} on a fixed term that moved for a reason this page does not explain.
+{verdict('download')} {verdict('complete')} In all, {total['scaled'] + total['unscaled']} of the {2 * len(entries)} predictions missed by more than 25%, {total['scaled']} scaled and {total['unscaled']} unscaled. {reasons_sentence}
 
 The largest relative errors are the unscaled uploads of masked reduce and the stencil at 1024, {pct(relative[0][0]['forecasts']['unscaled']['error'])} and {pct(relative[1][0]['forecasts']['unscaled']['error'])}, where the measured upload fell to {relative[0][0]['measured'] / relative[0][0]['september']:.2f} and {relative[1][0]['measured'] / relative[1][0]['september']:.2f} of September's and the unscaled forecast assumes no change in the time per byte. The largest miss in time is the complete call of masked reduce at 1024, measured at {worst_entry['measured']:.5f} ms against {worst_entry['forecasts']['scaled']['value']:.5f} scaled and {worst_entry['forecasts']['unscaled']['value']:.5f} unscaled. The fit had already missed that condition's September median by {pct(worst_entry['fit_error'])}, because one fixed cost and one rate per byte cannot follow masked reduce and the stencil at the same time, as the cost model page found. Scaling made it worse. The scaled forecast divides the complete call's term per byte too, although that term also holds host work that grows with the image.
 
-In the fit, every complete call at 32 by 32 is mostly fixed cost. The measured medians at that size changed from September by {min(moves):+.3f} to {max(moves):+.3f} ms, while the fit gives all the bytes those calls move at most {small_bytes:.4f} ms. In this model a change of link speed moves only the bytes, so neither forecast could follow those changes, and {small_fixed} of the {small_misses} misses at that size are a fixed term that moved. What the fixed cost of one call is made of is not measured here.
+In the fit, every complete call at 32 by 32 is mostly fixed cost. The measured medians at that size changed from September by {min(moves):+.3f} to {max(moves):+.3f} ms, while the fit gives all the bytes those calls move at most {small_bytes:.4f} ms. In this model a change of link speed moves only the bytes, so neither forecast could follow those changes, and {small_fixed} of the {small_misses} misses at that size are not explained. What the fixed cost of one call is made of is not measured here.
 
 ## How the comparison works
 
 The forecast file says what it predicts: for each of the six CUDA conditions at each of the three sizes, the median of the five warm samples of the upload interval, the download interval and the complete call on the host clock. The first call of each condition is left out, as it is on the September pages. A prediction more than 25% from the measured median counts as a miss, the line the cost model page uses. The file does not say how the two forecasts would be compared, and on November 27, 2026, before this page existed, I had already counted from the same two files which forecast came closer on the uploads. So the three measures above were chosen after that count, and the page reports all three for every model.
 
-Every miss gets a reason by one rule that the script applies the same way to every row. The forecast divided by the measurement splits exactly into two factors. The first is how far the fit missed this condition's own September median, the Fit to September column. The second is how far the change from September that the forecast assumed differs from the change the run measured. The reason is the first of these that holds.
+Every miss gets a reason by one rule that the script applies the same way to every row. I wrote the rule for this page after the run, so it sorts the misses and is not a test committed beforehand. The forecast divided by the measurement splits exactly into two factors. The first is how far the fit missed this condition's own September median, the Fit to September column. The second is how far the change from September that the forecast assumed differs from the change the run measured. The reason is the first of these that holds.
 
-1. Fit. The fit's miss in September is the larger of the two factors, so the two term form does not follow this condition even on the samples it was fitted to.
-2. Spread. The five warm samples of the two runs overlap, so the two medians are no farther apart than samples within one run.
-3. Per byte. The median fell from September by no more than the part of the fit that grows with bytes, so the time per byte changed by another factor than the forecast assumed. That factor is 1 for the unscaled forecast and 1 over {ratio:.4f} for the scaled one.
-4. Fixed term. The median rose from September, or fell by more than all of its bytes could account for. A change of link speed moves only the term per byte in this model, so it can do neither, and the page names no cause. These are marked not explained.
+1. Fit. The fit's miss in September is the larger of the two factors, compared by the size of their logarithms. The miss then comes more from the fit than from the change between the runs, even where the fit's own error is under 25%.
+2. Spread. Each run's median lies within the range of the other run's five warm samples, so the samples do not separate the two runs. In {loose} more misses the two ranges overlap but a median lies outside the other run's range, and this test does not count them.
+3. Byte part. The median fell from September by no more than the part of the fit that grows with bytes, so a change in the time per byte alone could give it, by another factor than the forecast assumed, which is 1 for the unscaled forecast and 1 over {ratio:.4f} for the scaled one. The test cannot tell that from a change in the fixed part, and the 32 by 32 rows show the fixed part moving between the runs too.
+4. Not explained. The median rose from September, or fell by more than all of its bytes could account for. In this model a change of link speed moves only the term per byte, so it can do neither, and the page names no cause.
 
 The rule names where in the model a miss sits. It does not say why the hardware behaved that way. [The full check table](evidence/cuda-gen4-forecast-check.csv) holds both factors, the sample ranges of both runs and the reason for each of the {2 * len(entries)} predictions.
 
@@ -329,13 +385,13 @@ Closer counts the conditions where that forecast's error was the smaller of the 
 
 ## The two runs
 
-The run started at {receipt['started_utc'][11:19]} UTC on November 27, 2026, from source `{receipt['source']}`, and passed. Its [execution receipt](evidence/cuda-gen4-execution.json) names the protocol commit `{receipt['protocol_commit']}` and the forecast commit `{receipt['forecast_commit']}`, both older than the run, the forecast file's SHA-256 `{receipt['forecast_sha256']}`, the binary, the compilers and every link reading. Its [samples](evidence/cuda-gen4.csv) hold all {data['protocol']['run_rows']} rows, with SHA-256 `{receipt['csv_sha256']}`. The benchmark ran for {receipt['benchmark_seconds']:.2f} s. nvidia-smi read the link every {data['protocol']['pcie_link']['interval_milliseconds']} ms, and all {len(readings)} readings gave generation {receipt['pcie_link']['generation']} with {receipt['pcie_link']['width']} lanes, both as the current link and as its maximum.
+The run started at {receipt['started_utc'][11:19]} UTC on {GEN4_DATE}, from source `{receipt['source']}`, and passed. Its [execution receipt](evidence/cuda-gen4-execution.json) names the protocol commit `{receipt['protocol_commit']}` and the forecast commit `{receipt['forecast_commit']}`, both in the history of that source, which the runner checks before the first sample, the forecast file's SHA-256 `{receipt['forecast_sha256']}`, the binary, the compilers and every link reading. Its [samples](evidence/cuda-gen4.csv) hold all {data['protocol']['run_rows']} rows, with SHA-256 `{receipt['csv_sha256']}`. The benchmark ran for {receipt['benchmark_seconds']:.2f} s. nvidia-smi read the link every {data['protocol']['pcie_link']['interval_milliseconds']} ms, and all {len(readings)} readings gave generation {receipt['pcie_link']['generation']} with {receipt['pcie_link']['width']} lanes, both as the current link and as its maximum.
 
-The two runs differ in more than the link. [The protocol](cuda-gen4-protocol.json) keeps the benchmark, its sizes, inputs, iterations and timing boundaries, and the rest is in this table. `src/cuda.cu`, `src/kernels.cpp` and `CMakeLists.txt` changed between the two source revisions, while `tools/cuda_benchmark.cpp` did not. So this page claims no cause for any difference between the two runs, the link included.
+The two runs differ in more than the link. [The protocol](cuda-gen4-protocol.json) keeps the benchmark, its sizes, inputs, iterations and timing boundaries, and the rest is in this table. Between the two source revisions `CMakeLists.txt`, `src/cuda.cu`, `src/cuda_faults.hpp`, `src/kernels.cpp` and `include/hbr/cuda.hpp` changed, among the files the CUDA benchmark is built from, while `tools/cuda_benchmark.cpp` did not. So this page claims no cause for any difference between the two runs, the link included.
 
 | | September run | Generation 4 run |
 | --- | --- | --- |
-| Date | {SEPTEMBER['date']} | November 27, 2026 |
+| Date | {SEPTEMBER['date']} | {GEN4_DATE} |
 | Source | `{september['revision']}` | `{receipt['source']}` |
 | Binary SHA-256 | `{september['runs'][1]['binary_sha256']}` | `{gen4_cuda_binary}` |
 | CUDA toolkit | {SEPTEMBER['toolkit']} | {gen4_toolkit} |
@@ -347,7 +403,7 @@ The two runs differ in more than the link. [The protocol](cuda-gen4-protocol.jso
 | Link readings | none | {len(readings)}, every one generation {receipt['pcie_link']['generation']} with {receipt['pcie_link']['width']} lanes |
 | nvidia-smi polling beside the benchmark | no | every {data['protocol']['pcie_link']['interval_milliseconds']} ms |
 
-The GPU rows give the utilization and the memory in use that each receipt records. At 1024 by 1024 the masked reduce upload median went from {ups['masked_reduce']['september']:.5f} to {ups['masked_reduce']['measured']:.5f} ms, {ups['masked_reduce']['september'] / ups['masked_reduce']['measured']:.3f} times faster, and the stencil upload from {ups['stencil3x3']['september']:.5f} to {ups['stencil3x3']['measured']:.5f} ms, {ups['stencil3x3']['september'] / ups['stencil3x3']['measured']:.3f} times faster, where the pinned runs gave a ratio of {ratio:.4f}.
+The GPU rows give the utilization and the memory in use that each receipt records. At 1024 by 1024 the masked reduce upload median went from {ups['masked_reduce']['september']:.5f} to {ups['masked_reduce']['measured']:.5f} ms, {ups['masked_reduce']['september'] / ups['masked_reduce']['measured']:.3f} times faster, and the stencil upload from {ups['stencil3x3']['september']:.5f} to {ups['stencil3x3']['measured']:.5f} ms, {ups['stencil3x3']['september'] / ups['stencil3x3']['measured']:.3f} times faster, where the pinned runs gave a ratio of {ratio:.4f}. These two runs differ in more than the link, as the table shows, so neither ratio says what generation the link was at in September.
 
 ## Limits
 

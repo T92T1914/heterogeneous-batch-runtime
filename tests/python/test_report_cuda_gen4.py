@@ -49,14 +49,28 @@ def rewrite_receipt(root, **fields):
     (-0.30, -0.10, False, 1.0, 1.0, 0.1, "fit"),
     # A tie between the factors goes to the fit.
     (0.25, 0.25, False, 1.0, 0.5, 0.6, "fit"),
+    # The factors are compared as logarithms: 1.5 is a smaller factor than 0.6, though 0.5 is more than 0.4.
+    (0.50, -0.40, False, 1.0, 0.6, 0.5, "byte part"),
     (0.05, 0.40, True, 1.0, 0.6, 0.5, "spread"),
-    (0.05, 0.40, False, 1.0, 0.6, 0.5, "per byte"),
-    (0.05, 0.40, False, 1.0, 0.5, 0.5, "per byte"),
-    (0.05, 0.40, False, 1.0, 1.2, 0.5, "fixed term"),
-    (0.05, 0.40, False, 1.0, 0.4, 0.5, "fixed term"),
+    (0.05, 0.40, False, 1.0, 0.6, 0.5, "byte part"),
+    (0.05, 0.40, False, 1.0, 0.5, 0.5, "byte part"),
+    (0.05, 0.40, False, 1.0, 1.0, 0.5, "byte part"),
+    (0.05, 0.40, False, 1.0, 1.2, 0.5, "not explained"),
+    (0.05, 0.40, False, 1.0, 0.4, 0.5, "not explained"),
 ])
 def test_reason_is_the_first_rule_that_holds(fit, change, overlap, september, measured, byte_part, expected):
     assert report.reason(fit, change, september, measured, byte_part, overlap) == expected
+
+
+@pytest.mark.parametrize("before, after, expected", [
+    ([1, 2, 3, 4, 5], [2, 3, 4, 5, 6], True),
+    # The ranges meet at one sample, but each median lies outside the other range.
+    ([1, 2, 3, 4, 10], [6, 7, 8, 9, 10], False),
+    ([1, 2, 3, 4, 5], [5, 6, 7, 8, 9], False),
+    ([1, 1, 3, 3, 3], [3, 3, 3, 4, 4], True),
+])
+def test_samples_separate_the_runs_unless_each_median_lies_in_the_other_range(before, after, expected):
+    assert report.unseparated(before, after) is expected
 
 
 def test_every_error_splits_into_its_two_factors():
@@ -93,7 +107,7 @@ def test_page_names_every_miss_with_a_reason():
     cells = re.findall(r"\| ([+-]?\d+%)( miss, [a-z ,]+)? \|", page)
     misses = [c for c in cells if c[1]]
     assert len(misses) == sum(e["forecasts"][v]["miss"] for e in ENTRIES for v in report.VARIANTS) == 53
-    assert all(c[1].endswith("not explained") for c in misses if "fixed term" in c[1])
+    assert {c[1] for c in misses} == {f" miss, {r}" for r in report.REASONS if r != "spread"}
 
 
 def change_host_totals(root, value):
@@ -188,7 +202,7 @@ def test_figure_check_fails_when_a_point_moves(tmp_path):
 @pytest.mark.parametrize("old, new", [
     ("The uploads fit the scaled forecast better", "The uploads fit the unscaled forecast better"),
     ("| 5.86340 |", "| 5.86341 |"),
-    ("+119% miss, per byte", "+119% miss, fit"),
+    ("+119% miss, byte part", "+119% miss, fit"),
 ])
 def test_validator_fails_on_a_changed_page(tmp_path, old, new):
     for folder in ("docs", "tools"):
