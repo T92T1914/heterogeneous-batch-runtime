@@ -72,6 +72,15 @@ if(HBR_CUDA)
   # load, so it links only dlopen on Linux. On Windows it loads nvml.dll from System32.
   add_executable(hbr_cuda_pinned_bench tools/cuda_pinned_benchmark.cpp)
   target_link_libraries(hbr_cuda_pinned_bench PRIVATE hbr hbr_cuda ${CMAKE_DL_LIBS})
+  # The fixed cost probe: the same benchmark and the same CUDA source, built with a host clock
+  # point after every step of each CUDA call. hbr_cuda_bench and the library stay without them.
+  add_executable(hbr_cuda_probe_bench tools/cuda_benchmark.cpp src/cuda.cu)
+  target_compile_features(hbr_cuda_probe_bench PRIVATE cxx_std_20)
+  set_target_properties(hbr_cuda_probe_bench PROPERTIES CUDA_STANDARD 20 CUDA_STANDARD_REQUIRED ON)
+  target_compile_definitions(hbr_cuda_probe_bench PRIVATE HBR_PROBE_STEPS=1)
+  target_compile_options(hbr_cuda_probe_bench PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--fmad=false>)
+  target_include_directories(hbr_cuda_probe_bench PRIVATE include)
+  target_link_libraries(hbr_cuda_probe_bench PRIVATE hbr CUDA::cudart_static)
   if(BUILD_TESTING)
     add_executable(hbr_cuda_tests tests/cuda.cpp)
     target_link_libraries(hbr_cuda_tests PRIVATE hbr hbr_cuda)

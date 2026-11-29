@@ -1,5 +1,6 @@
 """Check retained numerical benchmark rows and their published byte identities."""
 import csv
+from datetime import datetime
 import hashlib
 import importlib.util
 import json
@@ -188,6 +189,81 @@ if any(text not in gen4_page for text in headline):
     raise ValueError(f'The pinned generation 4 page headline differs from its samples: {headline}')
 print(f'{len(gen4_rows)} pinned generation 4 rows, the receipt and its link readings, the unchanged protocol, '
       'the results and comparison tables, the page citations and the headline passed')
+
+# The fixed cost probe under docs/cuda-probe-protocol.json: eight blocks of the call build and the
+# probe build, every call of both, every step of each probe call, and the receipt with its link
+# readings. The receipt must show the protocol committed before the session started. No results
+# page cites these files yet, so the hashes of both CSV files and of the receipt are pinned here.
+# A changed CSV with a receipt rewritten to match still fails, and so does a changed reading, date
+# or protocol hash in the receipt. The receipt is hashed with LF line ends, as git keeps it.
+CUDA_PROBE_SHA256 = {'cuda-probe-calls.csv': 'c4487d3187268d502e4f98f76d483b5f2538cefc75f0d3100d7a20db2c6e15d1',
+                     'cuda-probe-steps.csv': '91ea37c210edcf99f3219b8b5a2d040d3b14a5e8d8c176455db8497540866e34',
+                     'cuda-probe-execution.json': '17c55f0886577ba2ec5e4ec629c120db7d249f0deb8b5c051b2e49fd2858b7a1'}
+spec = importlib.util.spec_from_file_location('run_cuda_probe', Path(__file__).resolve().parent / 'run_cuda_probe.py')
+run_cuda_probe = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(run_cuda_probe)
+probe_files = {name: (root / name).read_bytes() for name in CUDA_PROBE_SHA256}
+probe_files['cuda-probe-execution.json'] = probe_files['cuda-probe-execution.json'].replace(b'\r\n', b'\n')
+if hashlib.sha256(probe_files['cuda-probe-execution.json']).hexdigest() != CUDA_PROBE_SHA256['cuda-probe-execution.json']:
+    raise ValueError('Retained evidence changed: cuda-probe-execution.json')
+probe_receipt = json.loads(probe_files['cuda-probe-execution.json'].decode('utf-8'))
+for name, key in (('cuda-probe-calls.csv', 'calls_sha256'), ('cuda-probe-steps.csv', 'steps_sha256')):
+    if not (hashlib.sha256(probe_files[name]).hexdigest() == probe_receipt[key] == CUDA_PROBE_SHA256[name]):
+        raise ValueError(f'Retained evidence changed: {name}')
+probe_protocol_path = root.parent / 'cuda-probe-protocol.json'
+if hashlib.sha256(probe_protocol_path.read_bytes()).hexdigest() != probe_receipt['protocol_sha256']:
+    raise ValueError('The probe protocol changed after its run')
+probe_protocol = json.loads(probe_protocol_path.read_text(encoding='utf-8'))
+probe_blocks = probe_receipt['blocks']
+if (probe_receipt['status'] != 'passed' or probe_receipt['source_unchanged'] is not True
+        or probe_receipt['desktop_load_confirmed'] is not True
+        or 'no work to do' not in probe_receipt['build_dry_run']
+        or [b['index'] for b in probe_blocks] != list(range(len(probe_protocol['blocks'])))
+        or [b['build'] for b in probe_blocks] != probe_protocol['blocks']
+        or any(type(b['exit_code']) is not int or b['exit_code'] != 0 for b in probe_blocks)):
+    raise ValueError('The probe session did not pass')
+if not datetime.fromisoformat(probe_receipt['protocol_committed_utc']) < datetime.fromisoformat(probe_receipt['started_utc']):
+    raise ValueError('The probe protocol was not committed before the session started')
+probe_link = probe_protocol['pcie_link']
+if probe_receipt['pcie_link'] != {'generation': probe_link['generation'], 'width': probe_link['width']}:
+    raise ValueError('The probe receipt names another link than its protocol')
+probe_calls = list(csv.DictReader(probe_files['cuda-probe-calls.csv'].decode('utf-8').splitlines()))
+probe_steps = list(csv.DictReader(probe_files['cuda-probe-steps.csv'].decode('utf-8').splitlines()))
+run_cuda_probe.validate_session(probe_calls, probe_steps, probe_protocol)
+# Inside the probe build the steps of a call end at the point the call's own timing ends, so they
+# sum to its host_total_ms short of one clock read. The protocol's line for that is 0.01 ms. It
+# would keep a session with a call over the line and report that call. This session has none, with
+# a largest gap of 0.10 us, so here a call over the line means a changed file.
+probe_sums = {}
+for row in probe_steps:
+    call = (row['block'], row['workload'], row['side'], row['distribution'], row['backend'], row['iteration'])
+    probe_sums[call] = probe_sums.get(call, 0) + int(row['ns'])
+probe_hosts = {(r['block'], r['workload'], r['side'], r['distribution'], r['backend'], r['iteration']): float(r['host_total_ms'])
+               for r in probe_calls if r['build'] == 'probe' and r['backend'] != 'cpu_optimized_2'}
+if probe_sums.keys() != probe_hosts.keys() or any(abs(probe_hosts[c] - ns / 1e6) > 0.01 for c, ns in probe_sums.items()):
+    raise ValueError('The steps of a probe call do not add up to its host_total_ms')
+# Raises unless every probe block printed one valid line of each calibration.
+run_cuda_probe.calibration(probe_receipt)
+probe_readings = probe_receipt['pcie_link_readings']
+probe_phases = ['before', 'during', 'after']
+probe_marked = [r['block'] for r in probe_readings if r['phase'] == 'during' and r['block'] is not None]
+if any(r['phase'] not in probe_phases for r in probe_readings) or not (
+        probe_readings and probe_readings[0]['phase'] == 'before' and probe_readings[-1]['phase'] == 'after'
+        and all(probe_phases.index(a['phase']) <= probe_phases.index(b['phase'])
+                for a, b in zip(probe_readings, probe_readings[1:]))
+        and all(r['block'] is None for r in probe_readings if r['phase'] != 'during')
+        and probe_marked == sorted(probe_marked)
+        and all(type(b) is int and 0 <= b < len(probe_blocks) for b in probe_marked)):
+    raise ValueError('The probe link readings do not cover the session from before to after in block order')
+probe_problem = (report_pinned.link_problem(probe_readings, probe_link['generation'], probe_link['width'])
+                 or run_cuda_probe.run_cuda_gen4.watch_problem(probe_receipt.get('pcie_link_watch_errors', []), probe_readings,
+                                                               probe_receipt.get('pcie_link_unread', []),
+                                                               probe_link['generation'], probe_link['width']))
+if probe_problem:
+    raise ValueError(probe_problem)
+print(f'{len(probe_blocks)} probe blocks with {len(probe_calls)} calls and {len(probe_steps)} steps, the step sums, '
+      f'the receipt and its {len(probe_readings)} link readings, the protocol commit before the session '
+      'and the unchanged protocol passed')
 
 # The September CUDA protocol again at PCIe generation 4 under docs/cuda-gen4-protocol.json. The
 # receipt holds every link reading and names the forecast committed before the run. This checks
