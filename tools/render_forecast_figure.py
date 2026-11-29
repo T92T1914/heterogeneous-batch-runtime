@@ -28,6 +28,9 @@ FILES = tuple(f"docs/{NAME}{suffix}" for suffix in (".png", ".svg", "-narrow.png
 SOURCES = ("docs/evidence/cost-model-forecast.json", "docs/evidence/cuda-gen4.csv",
            "docs/evidence/cuda-gen4-execution.json", "docs/evidence/baseline-cuda.csv")
 INPUTS = (ownership.PALETTE, "tools/render_forecast_figure.py")
+# Sources hashed as text with LF line ends, as the repository keeps them, so a copy with CRLF line
+# ends reads the same.
+TEXT_SOURCES = ("docs/evidence/cuda-gen4-execution.json",)
 PT = ownership.PT
 EDITIONS = {
     False: {"name": NAME, "width": 1800, "margin": 72, "columns": 3, "panel_gap": 78,
@@ -64,7 +67,7 @@ def check_outputs(root=ROOT):
     if record["points"] != points(root) or record["new_measurement"] is not False:
         raise ValueError("Forecast figure points differ from the comparison")
     for name in SOURCES:
-        if record["sources_sha256"][name] != ownership.digest(root / name):
+        if record["sources_sha256"][name] != ownership.digest(root / name, text=name in TEXT_SOURCES):
             raise ValueError("Forecast figure source changed: " + name)
     if record["palette"] != ownership.palette(root)["source"]:
         raise ValueError("Forecast figure palette source changed")
@@ -305,7 +308,7 @@ def main():
         layouts[name] = draw(data, tokens["Obscur"], faces, metrics, narrow=narrow, output=ROOT / "docs" / name)
     record = {"schema_version": 1, "figure": "each forecast of docs/evidence/cost-model-forecast.json against the "
               "median the generation 4 run measured", "new_measurement": False, "points": data,
-              "sources_sha256": {name: ownership.digest(ROOT / name) for name in SOURCES},
+              "sources_sha256": {name: ownership.digest(ROOT / name, text=name in TEXT_SOURCES) for name in SOURCES},
               "palette": tokens["source"], "palette_roles": ["canvas", "text", "muted", "border"],
               "renderer": "tools/render_forecast_figure.py", "spacing_px": SPACING, "layouts": layouts,
               "typography": {"files": font_record, "vertical_metrics": metrics, "svg": "Outlined labels",
