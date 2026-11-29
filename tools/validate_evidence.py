@@ -270,11 +270,17 @@ print(f'{len(probe_blocks)} probe blocks with {len(probe_calls)} calls and {len(
 # the samples, the receipt, the unchanged protocol and the unchanged forecast. The September files
 # are checked above with execution.json. The CSV's hash stays pinned here as well as cited by the
 # results page below, so a changed CSV with its receipt and page rewritten to match still fails.
+# The receipt's hash is pinned too, with LF line ends as the repository keeps it, so a changed link
+# reading, or a protocol hash rewritten to match a loosened protocol, fails here first.
 CUDA_GEN4_CSV_SHA256 = '24c6d42a4fbd03658ecde59a82bbb3fae4e93e537cf265712ebcd8b10e83b260'
+CUDA_GEN4_RECEIPT_SHA256 = '7fcb03d48af5e6d5159223d22fa3601183efd3e45461896e931f08fc57826c8a'
 spec = importlib.util.spec_from_file_location('run_cuda_gen4', Path(__file__).resolve().parent / 'run_cuda_gen4.py')
 run_cuda_gen4 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(run_cuda_gen4)
-cuda_gen4_receipt = json.loads((root / 'cuda-gen4-execution.json').read_text(encoding='utf-8'))
+cuda_gen4_receipt_bytes = (root / 'cuda-gen4-execution.json').read_bytes().replace(b'\r\n', b'\n')
+if hashlib.sha256(cuda_gen4_receipt_bytes).hexdigest() != CUDA_GEN4_RECEIPT_SHA256:
+    raise ValueError('Retained evidence changed: cuda-gen4-execution.json')
+cuda_gen4_receipt = json.loads(cuda_gen4_receipt_bytes.decode('utf-8'))
 cuda_gen4_bytes = (root / 'cuda-gen4.csv').read_bytes()
 if not (hashlib.sha256(cuda_gen4_bytes).hexdigest() == cuda_gen4_receipt['csv_sha256'] == CUDA_GEN4_CSV_SHA256):
     raise ValueError('Retained evidence changed: cuda-gen4.csv')
