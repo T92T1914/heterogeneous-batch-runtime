@@ -27,7 +27,8 @@ figure = load("render_forecast_figure", ROOT / "tools" / "render_forecast_figure
 DATA = report.load()
 ENTRIES = report.compare(DATA)
 INPUTS = ("docs/cuda-gen4-protocol.json", "docs/evidence/cuda-gen4.csv", "docs/evidence/cuda-gen4-execution.json",
-          "docs/evidence/cost-model-forecast.json")
+          "docs/evidence/cost-model-forecast.json", "docs/cuda-probe-protocol.json", "docs/evidence/cuda-probe-calls.csv",
+          "docs/evidence/cuda-probe-steps.csv", "docs/evidence/cuda-probe-execution.json")
 
 
 def copy_inputs(tmp_path):
@@ -203,6 +204,9 @@ def test_figure_check_fails_when_a_point_moves(tmp_path):
     ("The uploads fit the scaled forecast better", "The uploads fit the unscaled forecast better"),
     ("| 5.86340 |", "| 5.86341 |"),
     ("+119% miss, byte part", "+119% miss, fit"),
+    ("| cudaFree | 94.97 |", "| cudaFree | 94.98 |"),
+    ("Four steps hold 97.6% of the fixed cost.", "Four steps hold 97.7% of the fixed cost."),
+    ("It does in 7 of the 18 conditions", "It does in 8 of the 18 conditions"),
 ])
 def test_validator_fails_on_a_changed_page(tmp_path, old, new):
     for folder in ("docs", "tools"):
@@ -215,3 +219,49 @@ def test_validator_fails_on_a_changed_page(tmp_path, old, new):
                             capture_output=True, text=True, timeout=300)
     assert result.returncode != 0
     assert "forecast page differs" in result.stderr
+
+
+def test_changed_probe_steps_fail(tmp_path):
+    root = copy_inputs(tmp_path)
+    path = root / "docs" / "evidence" / "cuda-probe-steps.csv"
+    lines = path.read_bytes().splitlines(keepends=True)
+    fields = lines[1].rstrip().split(b",")
+    fields[-1] = str(int(fields[-1]) + 1).encode()
+    lines[1] = b",".join(fields) + lines[1][len(lines[1].rstrip()):]
+    path.write_bytes(b"".join(lines))
+    with pytest.raises(SystemExit, match="retained samples changed: cuda-probe-steps.csv"):
+        report.load(root)
+
+
+def test_the_probe_section_refuses_a_ranking_it_does_not_name():
+    numbers = dict(DATA["probe_numbers"])
+    fits = dict(numbers["step_fits"])
+    a, b = fits["cudaEventRecord"]
+    fits["cudaEventRecord"] = (fits["cudaFree"][0] + 0.001, b)
+    numbers["step_fits"] = fits
+    with pytest.raises(SystemExit, match="four largest fixed costs"):
+        report.report_cuda_probe.section(DATA["probe"], numbers)
+
+
+def test_the_page_answers_both_probe_questions_from_the_probe_report():
+    page = (ROOT / report.PAGE).read_text(encoding="utf-8")
+    numbers = DATA["probe_numbers"]
+    a_steps = sum(a for a, _ in numbers["step_fits"].values())
+    assert f"add up to {a_steps:.6f} ms" in page
+    assert f"a fixed cost of {numbers['call_fit'][0]:.6f} ms" in page
+    assert "Not by the protocol's line" in page
+    assert "## What the fixed cost is made of" in page and page.index("## What the fixed cost") < page.index("## Limits")
+    assert "is not measured here" not in page
+
+
+@pytest.mark.parametrize("old, new", [("within 2.6% of", "within 2.7% of"), ("and 53 of its 108", "and 52 of its 108")])
+def test_validator_fails_on_a_changed_readme_sentence(tmp_path, old, new):
+    for folder in ("docs", "tools"):
+        shutil.copytree(ROOT / folder, tmp_path / folder)
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert text.count(old) == 1
+    (tmp_path / "README.md").write_text(text.replace(old, new), encoding="utf-8", newline="")
+    result = subprocess.run([sys.executable, str(tmp_path / "tools" / "validate_evidence.py")],
+                            capture_output=True, text=True, timeout=300)
+    assert result.returncode != 0
+    assert "README does not say what the generation 4 forecast page shows" in result.stderr

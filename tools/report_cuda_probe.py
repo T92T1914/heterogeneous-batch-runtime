@@ -184,6 +184,149 @@ def answers(data, numbers):
     return "\n".join(lines)
 
 
+# The four steps the page names, in the order of their fixed cost. Every other step stays under
+# this share of the fixed cost either way, which the page says.
+NAMED_STEPS = ("cudaMemcpyAsync to host", "cudaFree", "cudaMalloc", "cudaEventRecord")
+OTHER_SHARE = 0.03
+STEP_TITLES = {"cudaMemcpyAsync to host": "Copy to host", "cudaFree": "cudaFree", "cudaMalloc": "cudaMalloc",
+               "cudaEventRecord": "cudaEventRecord"}
+
+
+def gpu_load(receipt):
+    """The lowest and highest utilization and memory in use over every reading the session took."""
+    busy = [r["utilization_percent"] for r in receipt["pcie_link_readings"]]
+    memory = [r["memory_used_mib"] for r in receipt["pcie_link_readings"]]
+    for block in receipt["blocks"]:
+        for state in (block["gpu_before"], block["gpu_after"]):
+            fields = state.split(", ")
+            require(fields[3].endswith(" %") and fields[4].endswith(" MiB"), f"unexpected GPU state: {state}")
+            busy.append(int(fields[3][:-2]))
+            memory.append(int(fields[4][:-4]))
+    return (min(busy), max(busy)), (min(memory), max(memory)), len(receipt["pcie_link_readings"]) + 2 * len(receipt["blocks"])
+
+
+def utc(stamp):
+    import datetime
+    return datetime.datetime.fromisoformat(stamp).astimezone(datetime.timezone.utc)
+
+
+def section(data, numbers):
+    """The page section that breaks the fixed cost into its steps. Every sentence that names a result is checked here."""
+    receipt, protocol = data["receipt"], data["protocol"]
+    cells, medians, names = numbers["cells"], numbers["medians"], numbers["names"]
+    a_call, b_call = numbers["call_fit"]
+    a_probe, _ = numbers["probe_fit"]
+    a_sum, _ = numbers["sum_fit"]
+    fits = numbers["step_fits"]
+    a_steps = sum(a for a, _ in fits.values())
+    order = sorted(names, key=lambda n: -fits[n][0])
+    shares = {n: fits[n][0] / a_steps for n in names}
+    require(tuple(order[:4]) == NAMED_STEPS, "the four largest fixed costs are no longer the steps the page names")
+    require(all(abs(shares[n]) < OTHER_SHARE for n in order[4:]), "another step holds more of the fixed cost than the page says")
+    fixed_holds = abs(a_steps / a_call - 1) <= FIXED_MISS
+    require(fixed_holds, "the step fixed costs no longer add up to the fitted fixed term, which the page says they do")
+
+    ratios = {c: medians[("probe", c)] / medians[("call", c)] for c in cells}
+    near = sum(abs(r - 1) <= CALL_RATIO for r in ratios.values())
+    reference = {b: [numbers["reference"][(b, c)] for c in cells] for b in run_cuda_probe.BUILDS}
+    wide = {b: sum(abs(v - 1) > CALL_RATIO for v in values) for b, values in reference.items()}
+    require(near < len(cells) and wide["call"] >= len(cells) - near,
+            "the call question no longer falls the way the page describes it")
+    calibration = numbers["calibration"]
+    points = max(len(steps) for steps in protocol["steps"].values())
+    point_us = points * max(c["probe point ns"] for c in calibration) / 1000
+    require(point_us < (a_probe - a_call) * 1000, "the probe points could now account for the probe build's higher fixed cost")
+    gaps = numbers["gaps"]
+    worst_gap_us = max(abs(g) for g in gaps.values()) * 1000
+
+    misfit = [n for n in names if numbers["misfits"][n][0] > FIXED_MISS]
+    negative = [n for n in names if fits[n][0] < 0]
+    require(set(negative) == {"check input", "allocate host result", "return and release result"},
+            "the steps with a negative fixed cost are no longer the host steps the page names")
+    copy_worst, copy_cell = numbers["misfits"]["cudaMemcpyAsync to host"]
+    require(copy_cell[0] == "masked_reduce" and copy_cell[3] == 1024 and copy_worst == max(
+        numbers["misfits"][n][0] for n in names if n not in negative),
+        "the copy to the host is no longer the step whose fit misses most at masked reduce 1024")
+
+    (busy_low, busy_high), (memory_low, memory_high), reading_count = gpu_load(receipt)
+    started, committed = utc(receipt["started_utc"]), utc(receipt["protocol_committed_utc"])
+    lead = (started - committed).total_seconds()
+    require(0 < lead, "the probe protocol was not committed before the session")
+    link_readings = receipt["pcie_link_readings"]
+    require(all((r["gen_current"], r["width_current"]) == (4, 16) for r in link_readings if r["phase"] == "during"),
+            "a reading during the probe session gave another link than generation 4 with 16 lanes")
+
+    def us(value_ms):
+        text = f"{value_ms * 1000:.2f}"
+        return "0.00" if text == "-0.00" else text
+
+    def share(value):
+        text = f"{value:.1%}"
+        return "0.0%" if text == "-0.0%" else text
+
+    def fit_note(n):
+        worst, cell = numbers["misfits"][n]
+        notes = []
+        if fits[n][0] < 0:
+            notes.append("negative fixed cost")
+        if worst > FIXED_MISS:
+            notes.append(f"misses by {worst:.0%} at {cost_model.LABELS[cell[:3]]} {cell[3]}")
+        return ", ".join(notes) or "within 25%"
+
+    step_rows = ["| Step | Fixed cost, us | Per MiB, us | Share of the fixed cost | Fit to its own medians |",
+                 "| --- | ---: | ---: | ---: | --- |"]
+    for n in order:
+        a, b = fits[n]
+        step_rows.append(f"| {n} | {us(a)} | {us(b * 2 ** 20)} | {share(shares[n])} | {fit_note(n)} |")
+    step_rows.append(f"| All steps | {us(a_steps)} | {us(sum(b for _, b in fits.values()) * 2 ** 20)} | 100.0% | |")
+
+    small_rows = ["| Condition | Call build | Probe build | Steps summed | "
+                  + " | ".join(STEP_TITLES[n] for n in NAMED_STEPS) + " | Other steps |",
+                  "| --- | ---: | ---: | ---: | " + " | ".join("---:" for _ in NAMED_STEPS) + " | ---: |"]
+    for condition in cost_model.CONDITIONS:
+        cell = (*condition, 32)
+        named = [numbers["step_medians"][(cell, n)] for n in NAMED_STEPS]
+        total = numbers["step_sum"][cell]
+        small_rows.append(f"| {cost_model.LABELS[condition]} | {medians[('call', cell)] * 1000:.1f} | "
+                          f"{medians[('probe', cell)] * 1000:.1f} | {total * 1000:.1f} | "
+                          + " | ".join(f"{v * 1000:.1f}" for v in named) + f" | {(total - sum(named)) * 1000:.1f} |")
+    small_shares = [numbers["step_medians"][((*c, 32), NAMED_STEPS[0])] / numbers["step_sum"][(*c, 32)]
+                    for c in cost_model.CONDITIONS]
+
+    blocks = ", ".join(protocol["blocks"])
+    september_fixed = cost_model.fit([cost_model.MODELS["complete"](p) for p in cost_model.load()[1]])[0]
+    return f"""## What the fixed cost is made of
+
+The September fit gives every complete call a fixed cost of {september_fixed:.6f} ms, which is most of every call at 32 by 32. To find what that cost is made of I timed each step of one complete call with the host clock, under a [probe protocol](cuda-probe-protocol.json) committed at `{receipt['protocol_commit']}` {lead:.0f} seconds before the session started. A probe build of the benchmark and the library reads `std::chrono::steady_clock` after every CUDA call and every host step of each call, and writes those points out only after the call's own timing has ended. With its probe points taken out, its `src/cuda.cu` and `tools/cuda_benchmark.cpp` are byte for byte the files this run was built from, which a test checks by SHA-256. The call build is the complete call with no probe point, the measurement the September run and this run took. Eight blocks ran in the order {blocks}, each one the {protocol['run_rows']} rows of the September protocol, so each build has 20 warm samples of every condition and size. The session started at {started:%H:%M:%S} UTC on {started:%B} {started.day}, {started.year}, from source `{receipt['source']}`, and passed. nvidia-smi read the link every {protocol['pcie_link']['interval_milliseconds']} ms, and every reading during the session gave generation 4 with 16 lanes. It ran on a working desktop at {busy_low} to {busy_high} percent GPU utilization and {memory_low} to {memory_high} MiB in use, from the {reading_count} readings nvidia-smi took beside the session and before and after each block. The [calls](evidence/cuda-probe-calls.csv), the [steps](evidence/cuda-probe-steps.csv) and the [receipt](evidence/cuda-probe-execution.json) are kept as the session wrote them.
+
+A step lasts from one clock point to the next, so its time is not the cost of the API call it is named after alone. The copy to the host goes to pageable memory and returns only once the copy is done, so its step also holds the wait for the kernels and for the copy to the device before it, and `cudaStreamSynchronize` then has little left to wait for. Inside the probe build the steps of all {len(gaps)} calls add up to each call's own complete time within {worst_gap_us:.2f} us.
+
+### Do the steps add up to the fitted fixed term
+
+Yes. Fitted the way the cost model fits the September run, the call build's 18 warm medians give a fixed cost of {a_call:.6f} ms with {b_call * 2 ** 20:.6f} ms per MiB moved. The same two terms fitted to each step, every step with the weights of the fit to the sum of the step medians, give step fixed costs that add up to {a_steps:.6f} ms, {abs(a_steps / a_call - 1):.1%} {'under' if a_steps < a_call else 'over'} the call build's and inside the 25% line of the cost model page. The probe build's own calls fit to {a_probe:.6f} ms, {a_probe / a_call - 1:.1%} over the call build. Its clock points cost at most about {point_us:.1f} us a call by its own calibration, so they do not account for that difference, and the page names no cause for it. The sum of the step medians fits {(1 - a_sum / a_probe):.1%} under the probe build's calls. Inside the probe build every call's steps add up to the call, so that gap comes from taking the median of each step apart and not from time outside the steps.
+
+{chr(10).join(step_rows)}
+
+Four steps hold {sum(shares[n] for n in NAMED_STEPS):.1%} of the fixed cost. The copy to the host holds {shares[NAMED_STEPS[0]]:.1%}, with the wait for the kernels inside it. `cudaFree` holds {shares['cudaFree']:.1%}, `cudaMalloc` {shares['cudaMalloc']:.1%} and `cudaEventRecord` {shares['cudaEventRecord']:.1%}. No other step holds more than {OTHER_SHARE:.0%} of it either way. A step named more than once in a call, such as the four `cudaMalloc` of masked reduce, counts once with the time of all its points.
+
+### Do the steps add up to the call
+
+Not by the protocol's line, and the line could not tell. The protocol counts the steps as adding up to the call in a condition and size when the probe build's median complete call lies within 5% of the call build's. It does in {near} of the {len(cells)} conditions and sizes, with ratios from {min(ratios.values()):.3f} to {max(ratios.values()):.3f}. The same line between the later and the earlier blocks of one build is missed in {wide['call']} of {len(cells)} by the call build, with ratios from {min(reference['call']):.3f} to {max(reference['call']):.3f}, and in {wide['probe']} of {len(cells)} by the probe build, from {min(reference['probe']):.3f} to {max(reference['probe']):.3f}. So the blocks of the call build cross the line against each other at least as often as the probe build crosses it against the call build, and at these sample counts the probe cannot be told apart from the spread between blocks.
+
+### At 32 by 32
+
+The smallest calls are the ones the fixed cost decides. Every value is the median of 20 warm samples in microseconds. Steps summed is the sum of the step medians, which is not the median of the probe build's calls.
+
+{chr(10).join(small_rows)}
+
+The copy to the host holds {min(small_shares):.0%} to {max(small_shares):.0%} of the summed steps at this size.
+
+### What does not add up
+
+The fit is a fixed cost and a cost per byte moved, and {len(misfit)} of the {len(names)} steps miss their own medians by more than 25% at some size. The largest miss among the steps with a positive fixed cost is the copy to the host, {copy_worst:.0%} at masked reduce 1024 by 1024. Its step holds the kernels as well as the copy, and the cost model page found the same kind of miss for the complete call, where one fixed cost and one rate per byte cannot follow masked reduce and the stencil at the same time. Check input, allocate host result and return and release result have a negative fixed cost. They are host steps that grow with the image, and a negative intercept under their term per byte is a property of this fit, not a time any step took. The page does not say what the driver does inside any call. With no profiler trace, what happens inside a step below the API call it is named after is not explained.
+"""
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.parse_args(argv)

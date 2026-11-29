@@ -5,6 +5,9 @@ wrote and committed before the run. The measurement is docs/evidence/cuda-gen4.c
 receipt. The September samples come through tools/cost_model.py, which checks them against
 their own receipt. Nothing here runs a workload.
 
+The page's section on what the fixed cost is made of comes from tools/report_cuda_probe.py,
+which reads the retained probe session and checks it against its own receipt and protocol.
+
 `--write` regenerates docs/cuda-gen4-results.md and docs/evidence/cuda-gen4-forecast-check.csv.
 `--check` recomputes both and fails if either differs from the committed bytes. The page takes
 the figure's size from docs/cuda-gen4-forecast-figure.json, which tools/render_forecast_figure.py
@@ -25,6 +28,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import cost_model  # noqa: E402
+import report_cuda_probe  # noqa: E402
 import run_cuda_gen4  # noqa: E402
 
 PAGE = "docs/cuda-gen4-results.md"
@@ -116,8 +120,10 @@ def load(root=ROOT):
     require(september_identity(september) == SEPTEMBER,
             "the September receipt names another date, toolkit, driver, host compiler or Windows build")
     require(utc_date(receipt["started_utc"]) == GEN4_DATE, "the generation 4 run has another date")
+    probe = report_cuda_probe.load(root)
     return {"receipt": receipt, "protocol": protocol, "rows": rows, "forecast": forecast, "ratio": ratio,
-            "terms": terms, "points": points, "september": september, "september_rows": september_rows}
+            "terms": terms, "points": points, "september": september, "september_rows": september_rows,
+            "probe": probe, "probe_numbers": report_cuda_probe.analyse(probe)}
 
 
 def reason(fit_error, change_error, september, measured, byte_part, unseparated):
@@ -330,6 +336,9 @@ def report(data, entries, figure):
     september = data["september"]["measurement"]
     gen4_cuda_binary = receipt["binary_sha256"]
     narrow, wide = figure["layouts"][FIGURE + "-narrow"], figure["layouts"][FIGURE]
+    probe_calibration = data["probe_numbers"]["calibration"]
+    probe_read = max(c["probe clock read ns"] for c in probe_calibration)
+    probe_step = max(c["probe clock step ns"] for c in probe_calibration)
     ups = {w: next(e for e in entries if e["model"] == "upload" and e["condition"][0] == w and e["side"] == 1024)
            for w in ("masked_reduce", "stencil3x3")}
 
@@ -348,7 +357,7 @@ Before I ran the [September CUDA protocol](cuda-protocol.json) again with the ca
 
 The largest relative errors are the unscaled uploads of masked reduce and the stencil at 1024, {pct(relative[0][0]['forecasts']['unscaled']['error'])} and {pct(relative[1][0]['forecasts']['unscaled']['error'])}, where the measured upload fell to {relative[0][0]['measured'] / relative[0][0]['september']:.2f} and {relative[1][0]['measured'] / relative[1][0]['september']:.2f} of September's and the unscaled forecast assumes no change in the time per byte. The largest miss in time is the complete call of masked reduce at 1024, measured at {worst_entry['measured']:.5f} ms against {worst_entry['forecasts']['scaled']['value']:.5f} scaled and {worst_entry['forecasts']['unscaled']['value']:.5f} unscaled. The fit had already missed that condition's September median by {pct(worst_entry['fit_error'])}, because one fixed cost and one rate per byte cannot follow masked reduce and the stencil at the same time, as the cost model page found. Scaling made it worse. The scaled forecast divides the complete call's term per byte too, although that term also holds host work that grows with the image.
 
-In the fit, every complete call at 32 by 32 is mostly fixed cost. The measured medians at that size changed from September by {min(moves):+.3f} to {max(moves):+.3f} ms, while the fit gives all the bytes those calls move at most {small_bytes:.4f} ms. In this model a change of link speed moves only the bytes, so neither forecast could follow those changes, and {small_fixed} of the {small_misses} misses at that size are not explained. What the fixed cost of one call is made of is not measured here.
+In the fit, every complete call at 32 by 32 is mostly fixed cost. The measured medians at that size changed from September by {min(moves):+.3f} to {max(moves):+.3f} ms, while the fit gives all the bytes those calls move at most {small_bytes:.4f} ms. In this model a change of link speed moves only the bytes, so neither forecast could follow those changes, and {small_fixed} of the {small_misses} misses at that size are not explained. A later probe of each step of one call, in [what the fixed cost is made of](#what-the-fixed-cost-is-made-of), breaks that fixed cost down. It does not explain the changes between the two runs.
 
 ## How the comparison works
 
@@ -405,15 +414,36 @@ The two runs differ in more than the link. [The protocol](cuda-gen4-protocol.jso
 
 The GPU rows give the utilization and the memory in use that each receipt records. At 1024 by 1024 the masked reduce upload median went from {ups['masked_reduce']['september']:.5f} to {ups['masked_reduce']['measured']:.5f} ms, {ups['masked_reduce']['september'] / ups['masked_reduce']['measured']:.3f} times faster, and the stencil upload from {ups['stencil3x3']['september']:.5f} to {ups['stencil3x3']['measured']:.5f} ms, {ups['stencil3x3']['september'] / ups['stencil3x3']['measured']:.3f} times faster, where the pinned runs gave a ratio of {ratio:.4f}. These two runs differ in more than the link, as the table shows, so neither ratio says what generation the link was at in September.
 
+{report_cuda_probe.section(data['probe'], data['probe_numbers'])}
 ## Limits
 
 This is one RTX 4090 in one Windows desktop, with one run on each date and five warm samples per condition, at the desktop load each run recorded. Only this run had nvidia-smi polling beside the benchmark. There is no profiler trace and no hardware counter reading, because the counter permission is not granted on this computer and I do not change that setting. The forecast predicts medians, so this page says nothing about the spread of the samples or the first call beyond the spread test above. The September files, the cost model page and the forecast file stay as they are.
 
+The probe session ran once, with 20 warm samples of each build per condition and size, at the desktop load its section gives. It times steps on the host clock, which took {probe_read:.1f} ns or less to read and moved in steps of {probe_step:.0f} ns by its calibration, so a step shorter than that can read as zero. Its two builds are other binaries from a later source than this run's, so its fixed costs belong to that session and not to this run or the September one.
+
 ## Reproduce
 
-`python tools/report_cuda_gen4.py --check` checks the samples, the protocol and the forecast against the receipt, checks the forecast against `tools/cost_model.py`, recomputes every comparison and fails if this page or the check table differs. `--write` regenerates both. `python tools/render_forecast_figure.py --check` checks the figure against the same comparison. `python tools/validate_evidence.py` runs the first check as part of the evidence checks. None of them runs a workload.
+`python tools/report_cuda_gen4.py --check` checks the samples, the protocol and the forecast against the receipt, checks the forecast against `tools/cost_model.py`, recomputes every comparison and fails if this page or the check table differs. `--write` regenerates both. `python tools/render_forecast_figure.py --check` checks the figure against the same comparison. `python tools/report_cuda_probe.py` prints the answers of the probe section from its retained files, which the page check repeats. `python tools/validate_evidence.py` runs the first check as part of the evidence checks and checks the two README sentences that cite this page. None of them runs a workload.
 """
     return page
+
+
+def readme_sentences(data, entries):
+    """The two README sentences that cite this page, each number from the same comparison as the page."""
+    s, u = summary(entries, "upload", "scaled"), summary(entries, "upload", "unscaled")
+    require(s["closer"] > u["closer"] and s["median"] < u["median"] and s["misses"] < u["misses"],
+            "the uploads no longer fit the scaled forecast better by all three measures")
+    misses = sum(e["forecasts"][v]["miss"] for e in entries for v in VARIANTS)
+    numbers = data["probe_numbers"]
+    a_call = numbers["call_fit"][0]
+    a_steps = sum(a for a, _ in numbers["step_fits"].values())
+    copy = numbers["step_fits"][report_cuda_probe.NAMED_STEPS[0]][0] / a_steps
+    return (f"A [forecast committed before a second CUDA run at generation 4](docs/cuda-gen4-results.md) predicted "
+            f"the uploads better with its terms per byte scaled by the ratio the pinned runs measured, and {misses} "
+            f"of its {2 * len(entries)} predictions missed by more than 25%.",
+            f"The same page times each step of one complete call with the host clock, and the fixed costs of the steps "
+            f"add up to within {abs(a_steps / a_call - 1):.1%} of the call's fitted fixed cost, with {copy:.0%} of it "
+            f"in the copy back to the host, which also waits for the kernels.")
 
 
 def outputs(root=ROOT):
