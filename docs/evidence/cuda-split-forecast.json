@@ -1,0 +1,2488 @@
+{
+  "schema_version": 1,
+  "target": "docs/cuda-split-protocol.json, the wait, context and check input questions",
+  "written_before": "the first sample of that session. The commit that adds this file is older than the session, which the session's receipt records by revision",
+  "predicts": "the median of the 20 warm samples of one step, one sum of steps or the complete call on the host clock, for one build, condition and size, in milliseconds",
+  "miss_line": 0.25,
+  "source_session": {
+    "receipt": "docs/evidence/cuda-probe-execution.json",
+    "source": "66ebed61d6fff81a6c450f488240e41c31cd5b83",
+    "protocol_commit": "66ebed61d6fff81a6c450f488240e41c31cd5b83",
+    "calls_sha256": "c4487d3187268d502e4f98f76d483b5f2538cefc75f0d3100d7a20db2c6e15d1",
+    "steps_sha256": "91ea37c210edcf99f3219b8b5a2d040d3b14a5e8d8c176455db8497540866e34"
+  },
+  "rules": {
+    "wait for kernels": "the published copy to the host step less the published download interval",
+    "cudaMemcpyAsync to host": "in the wait build, the published download interval on the device clock",
+    "wait for kernels and cudaMemcpyAsync to host": "the published copy to the host step",
+    "check finite": "the published check input of the stencil at the same size, the finite check of the same values",
+    "check input, the range check alone": "the published check input of masked reduce less that of the stencil",
+    "check finite and check input": "the published check input of masked reduce",
+    "context steps": "the published median of the same step of the plain call, for check input, allocate host result, cudaEventRecord, cudaMemcpyAsync to device, kernel launch, cudaMemcpyAsync to host, cudaStreamSynchronize, cudaEventElapsedTime, return and release result",
+    "complete call": "the published probe build call less the published medians of cudaStreamCreateWithFlags, cudaEventCreate, cudaMalloc, cudaStreamSynchronize in cleanup, cudaFree, cudaEventDestroy, cudaStreamDestroy",
+    "check owner": "no published counterpart, so no prediction"
+  },
+  "claims_nothing_about": "a cause for any miss, which the report gives by its own rule after the session",
+  "predictions": [
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.13363,
+      "basis_ms": {
+        "published copy to the host step": 0.15155,
+        "published download interval": 0.01792
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.01792,
+      "basis_ms": {
+        "published copy to the host step": 0.15155,
+        "published download interval": 0.01792
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.15155,
+      "basis_ms": {
+        "published copy to the host step": 0.15155,
+        "published download interval": 0.01792
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.292758,
+      "basis_ms": {
+        "published copy to the host step": 0.31375,
+        "published download interval": 0.020992
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.020992,
+      "basis_ms": {
+        "published copy to the host step": 0.31375,
+        "published download interval": 0.020992
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.31375,
+      "basis_ms": {
+        "published copy to the host step": 0.31375,
+        "published download interval": 0.020992
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.069554,
+      "basis_ms": {
+        "published copy to the host step": 0.07885,
+        "published download interval": 0.009296
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.009296,
+      "basis_ms": {
+        "published copy to the host step": 0.07885,
+        "published download interval": 0.009296
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.07885,
+      "basis_ms": {
+        "published copy to the host step": 0.07885,
+        "published download interval": 0.009296
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.149582,
+      "basis_ms": {
+        "published copy to the host step": 0.17875,
+        "published download interval": 0.029168
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.029168,
+      "basis_ms": {
+        "published copy to the host step": 0.17875,
+        "published download interval": 0.029168
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.17875,
+      "basis_ms": {
+        "published copy to the host step": 0.17875,
+        "published download interval": 0.029168
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.211211998,
+      "basis_ms": {
+        "published copy to the host step": 0.2819,
+        "published download interval": 0.070688002
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.070688002,
+      "basis_ms": {
+        "published copy to the host step": 0.2819,
+        "published download interval": 0.070688002
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.2819,
+      "basis_ms": {
+        "published copy to the host step": 0.2819,
+        "published download interval": 0.070688002
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.202612005,
+      "basis_ms": {
+        "published copy to the host step": 0.6677,
+        "published download interval": 0.465087995
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.465087995,
+      "basis_ms": {
+        "published copy to the host step": 0.6677,
+        "published download interval": 0.465087995
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "stencil3x3",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.6677,
+      "basis_ms": {
+        "published copy to the host step": 0.6677,
+        "published download interval": 0.465087995
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.129992,
+      "basis_ms": {
+        "published copy to the host step": 0.1506,
+        "published download interval": 0.020608
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.020608,
+      "basis_ms": {
+        "published copy to the host step": 0.1506,
+        "published download interval": 0.020608
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.1506,
+      "basis_ms": {
+        "published copy to the host step": 0.1506,
+        "published download interval": 0.020608
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.14583,
+      "basis_ms": {
+        "published copy to the host step": 0.16375,
+        "published download interval": 0.01792
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.01792,
+      "basis_ms": {
+        "published copy to the host step": 0.16375,
+        "published download interval": 0.01792
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.16375,
+      "basis_ms": {
+        "published copy to the host step": 0.16375,
+        "published download interval": 0.01792
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.234639998,
+      "basis_ms": {
+        "published copy to the host step": 0.3048,
+        "published download interval": 0.070160002
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.070160002,
+      "basis_ms": {
+        "published copy to the host step": 0.3048,
+        "published download interval": 0.070160002
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.3048,
+      "basis_ms": {
+        "published copy to the host step": 0.3048,
+        "published download interval": 0.070160002
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.1428,
+      "basis_ms": {
+        "published copy to the host step": 0.1624,
+        "published download interval": 0.0196
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.0196,
+      "basis_ms": {
+        "published copy to the host step": 0.1624,
+        "published download interval": 0.0196
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.1624,
+      "basis_ms": {
+        "published copy to the host step": 0.1624,
+        "published download interval": 0.0196
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.158418,
+      "basis_ms": {
+        "published copy to the host step": 0.17805,
+        "published download interval": 0.019632
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.019632,
+      "basis_ms": {
+        "published copy to the host step": 0.17805,
+        "published download interval": 0.019632
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.17805,
+      "basis_ms": {
+        "published copy to the host step": 0.17805,
+        "published download interval": 0.019632
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.237724001,
+      "basis_ms": {
+        "published copy to the host step": 0.3071,
+        "published download interval": 0.069375999
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.069375999,
+      "basis_ms": {
+        "published copy to the host step": 0.3071,
+        "published download interval": 0.069375999
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.3071,
+      "basis_ms": {
+        "published copy to the host step": 0.3071,
+        "published download interval": 0.069375999
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.184752,
+      "basis_ms": {
+        "published copy to the host step": 0.1996,
+        "published download interval": 0.014848
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.014848,
+      "basis_ms": {
+        "published copy to the host step": 0.1996,
+        "published download interval": 0.014848
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.1996,
+      "basis_ms": {
+        "published copy to the host step": 0.1996,
+        "published download interval": 0.014848
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.15915,
+      "basis_ms": {
+        "published copy to the host step": 0.17715,
+        "published download interval": 0.018
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.018,
+      "basis_ms": {
+        "published copy to the host step": 0.17715,
+        "published download interval": 0.018
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.17715,
+      "basis_ms": {
+        "published copy to the host step": 0.17715,
+        "published download interval": 0.018
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.230110001,
+      "basis_ms": {
+        "published copy to the host step": 0.30195,
+        "published download interval": 0.071839999
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.071839999,
+      "basis_ms": {
+        "published copy to the host step": 0.30195,
+        "published download interval": 0.071839999
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.30195,
+      "basis_ms": {
+        "published copy to the host step": 0.30195,
+        "published download interval": 0.071839999
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.200036,
+      "basis_ms": {
+        "published copy to the host step": 0.2113,
+        "published download interval": 0.011264
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.011264,
+      "basis_ms": {
+        "published copy to the host step": 0.2113,
+        "published download interval": 0.011264
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.2113,
+      "basis_ms": {
+        "published copy to the host step": 0.2113,
+        "published download interval": 0.011264
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.266456,
+      "basis_ms": {
+        "published copy to the host step": 0.2798,
+        "published download interval": 0.013344
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.013344,
+      "basis_ms": {
+        "published copy to the host step": 0.2798,
+        "published download interval": 0.013344
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.2798,
+      "basis_ms": {
+        "published copy to the host step": 0.2798,
+        "published download interval": 0.013344
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "wait for kernels",
+      "predicted_ms": 0.324786,
+      "basis_ms": {
+        "published copy to the host step": 0.39525,
+        "published download interval": 0.070464
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.070464,
+      "basis_ms": {
+        "published copy to the host step": 0.39525,
+        "published download interval": 0.070464
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "wait for kernels and cudaMemcpyAsync to host",
+      "predicted_ms": 0.39525,
+      "basis_ms": {
+        "published copy to the host step": 0.39525,
+        "published download interval": 0.070464
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "check finite",
+      "predicted_ms": 0.0017,
+      "basis_ms": {
+        "published check input of masked reduce": 0.0052,
+        "published check input of the stencil": 0.0017
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "check input, the range check alone",
+      "predicted_ms": 0.0035,
+      "basis_ms": {
+        "published check input of masked reduce": 0.0052,
+        "published check input of the stencil": 0.0017
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "check finite and check input",
+      "predicted_ms": 0.0052,
+      "basis_ms": {
+        "published check input of masked reduce": 0.0052,
+        "published check input of the stencil": 0.0017
+      }
+    },
+    {
+      "build": "context",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "check finite",
+      "predicted_ms": 0.0017,
+      "basis_ms": {
+        "published check input of masked reduce": 0.0052,
+        "published check input of the stencil": 0.0017
+      }
+    },
+    {
+      "build": "context",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "check input, the range check alone",
+      "predicted_ms": 0.0035,
+      "basis_ms": {
+        "published check input of masked reduce": 0.0052,
+        "published check input of the stencil": 0.0017
+      }
+    },
+    {
+      "build": "context",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "check finite and check input",
+      "predicted_ms": 0.0052,
+      "basis_ms": {
+        "published check input of masked reduce": 0.0052,
+        "published check input of the stencil": 0.0017
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "check finite",
+      "predicted_ms": 0.09365,
+      "basis_ms": {
+        "published check input of masked reduce": 0.2669,
+        "published check input of the stencil": 0.09365
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "check input, the range check alone",
+      "predicted_ms": 0.17325,
+      "basis_ms": {
+        "published check input of masked reduce": 0.2669,
+        "published check input of the stencil": 0.09365
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "check finite and check input",
+      "predicted_ms": 0.2669,
+      "basis_ms": {
+        "published check input of masked reduce": 0.2669,
+        "published check input of the stencil": 0.09365
+      }
+    },
+    {
+      "build": "context",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "check finite",
+      "predicted_ms": 0.09365,
+      "basis_ms": {
+        "published check input of masked reduce": 0.2669,
+        "published check input of the stencil": 0.09365
+      }
+    },
+    {
+      "build": "context",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "check input, the range check alone",
+      "predicted_ms": 0.17325,
+      "basis_ms": {
+        "published check input of masked reduce": 0.2669,
+        "published check input of the stencil": 0.09365
+      }
+    },
+    {
+      "build": "context",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "check finite and check input",
+      "predicted_ms": 0.2669,
+      "basis_ms": {
+        "published check input of masked reduce": 0.2669,
+        "published check input of the stencil": 0.09365
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "check finite",
+      "predicted_ms": 1.50195,
+      "basis_ms": {
+        "published check input of masked reduce": 4.21915,
+        "published check input of the stencil": 1.50195
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "check input, the range check alone",
+      "predicted_ms": 2.7172,
+      "basis_ms": {
+        "published check input of masked reduce": 4.21915,
+        "published check input of the stencil": 1.50195
+      }
+    },
+    {
+      "build": "wait",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "check finite and check input",
+      "predicted_ms": 4.21915,
+      "basis_ms": {
+        "published check input of masked reduce": 4.21915,
+        "published check input of the stencil": 1.50195
+      }
+    },
+    {
+      "build": "context",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "check finite",
+      "predicted_ms": 1.50195,
+      "basis_ms": {
+        "published check input of masked reduce": 4.21915,
+        "published check input of the stencil": 1.50195
+      }
+    },
+    {
+      "build": "context",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "check input, the range check alone",
+      "predicted_ms": 2.7172,
+      "basis_ms": {
+        "published check input of masked reduce": 4.21915,
+        "published check input of the stencil": 1.50195
+      }
+    },
+    {
+      "build": "context",
+      "workload": "masked_reduce",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "check finite and check input",
+      "predicted_ms": 4.21915,
+      "basis_ms": {
+        "published check input of masked reduce": 4.21915,
+        "published check input of the stencil": 1.50195
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "check input",
+      "predicted_ms": 0.0002,
+      "basis_ms": {
+        "published check input": 0.0002
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "allocate host result",
+      "predicted_ms": 0.0004,
+      "basis_ms": {
+        "published allocate host result": 0.0004
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "cudaEventRecord",
+      "predicted_ms": 0.031,
+      "basis_ms": {
+        "published cudaEventRecord": 0.031
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "cudaMemcpyAsync to device",
+      "predicted_ms": 0.0065,
+      "basis_ms": {
+        "published cudaMemcpyAsync to device": 0.0065
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "kernel launch",
+      "predicted_ms": 0.0079,
+      "basis_ms": {
+        "published kernel launch": 0.0079
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.1506,
+      "basis_ms": {
+        "published cudaMemcpyAsync to host": 0.1506
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "cudaStreamSynchronize",
+      "predicted_ms": 0.0026,
+      "basis_ms": {
+        "published cudaStreamSynchronize": 0.0026
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "cudaEventElapsedTime",
+      "predicted_ms": 0.0006,
+      "basis_ms": {
+        "published cudaEventElapsedTime": 0.0006
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "return and release result",
+      "predicted_ms": 0.0008,
+      "basis_ms": {
+        "published return and release result": 0.0008
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "complete call",
+      "predicted_ms": 0.2104,
+      "basis_ms": {
+        "published probe build call": 0.361,
+        "published cudaStreamCreateWithFlags": 0.00195,
+        "published cudaEventCreate": 0.0014,
+        "published cudaMalloc": 0.0511,
+        "published cudaStreamSynchronize in cleanup": 0.0002,
+        "published cudaFree": 0.0922,
+        "published cudaEventDestroy": 0.00185,
+        "published cudaStreamDestroy": 0.0019
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "check input",
+      "predicted_ms": 0.0003,
+      "basis_ms": {
+        "published check input": 0.0003
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "allocate host result",
+      "predicted_ms": 0.0015,
+      "basis_ms": {
+        "published allocate host result": 0.0015
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "cudaEventRecord",
+      "predicted_ms": 0.02435,
+      "basis_ms": {
+        "published cudaEventRecord": 0.02435
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "cudaMemcpyAsync to device",
+      "predicted_ms": 0.00865,
+      "basis_ms": {
+        "published cudaMemcpyAsync to device": 0.00865
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "kernel launch",
+      "predicted_ms": 0.0079,
+      "basis_ms": {
+        "published kernel launch": 0.0079
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.16375,
+      "basis_ms": {
+        "published cudaMemcpyAsync to host": 0.16375
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "cudaStreamSynchronize",
+      "predicted_ms": 0.00265,
+      "basis_ms": {
+        "published cudaStreamSynchronize": 0.00265
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "cudaEventElapsedTime",
+      "predicted_ms": 0.0006,
+      "basis_ms": {
+        "published cudaEventElapsedTime": 0.0006
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "return and release result",
+      "predicted_ms": 0.0008,
+      "basis_ms": {
+        "published return and release result": 0.0008
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "complete call",
+      "predicted_ms": 0.22785,
+      "basis_ms": {
+        "published probe build call": 0.3785,
+        "published cudaStreamCreateWithFlags": 0.0019,
+        "published cudaEventCreate": 0.0014,
+        "published cudaMalloc": 0.05115,
+        "published cudaStreamSynchronize in cleanup": 0.0002,
+        "published cudaFree": 0.09265,
+        "published cudaEventDestroy": 0.00165,
+        "published cudaStreamDestroy": 0.0017
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "check input",
+      "predicted_ms": 0.00025,
+      "basis_ms": {
+        "published check input": 0.00025
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "allocate host result",
+      "predicted_ms": 0.0099,
+      "basis_ms": {
+        "published allocate host result": 0.0099
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "cudaEventRecord",
+      "predicted_ms": 0.0226,
+      "basis_ms": {
+        "published cudaEventRecord": 0.0226
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "cudaMemcpyAsync to device",
+      "predicted_ms": 0.0441,
+      "basis_ms": {
+        "published cudaMemcpyAsync to device": 0.0441
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "kernel launch",
+      "predicted_ms": 0.00975,
+      "basis_ms": {
+        "published kernel launch": 0.00975
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.3048,
+      "basis_ms": {
+        "published cudaMemcpyAsync to host": 0.3048
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "cudaStreamSynchronize",
+      "predicted_ms": 0.0025,
+      "basis_ms": {
+        "published cudaStreamSynchronize": 0.0025
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "cudaEventElapsedTime",
+      "predicted_ms": 0.0007,
+      "basis_ms": {
+        "published cudaEventElapsedTime": 0.0007
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "return and release result",
+      "predicted_ms": 0.0009,
+      "basis_ms": {
+        "published return and release result": 0.0009
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "complete call",
+      "predicted_ms": 0.4049,
+      "basis_ms": {
+        "published probe build call": 0.56695,
+        "published cudaStreamCreateWithFlags": 0.0021,
+        "published cudaEventCreate": 0.00155,
+        "published cudaMalloc": 0.05485,
+        "published cudaStreamSynchronize in cleanup": 0.0002,
+        "published cudaFree": 0.09945,
+        "published cudaEventDestroy": 0.002,
+        "published cudaStreamDestroy": 0.0019
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "check input",
+      "predicted_ms": 0.0002,
+      "basis_ms": {
+        "published check input": 0.0002
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "allocate host result",
+      "predicted_ms": 0.0004,
+      "basis_ms": {
+        "published allocate host result": 0.0004
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "cudaEventRecord",
+      "predicted_ms": 0.0242,
+      "basis_ms": {
+        "published cudaEventRecord": 0.0242
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "cudaMemcpyAsync to device",
+      "predicted_ms": 0.0066,
+      "basis_ms": {
+        "published cudaMemcpyAsync to device": 0.0066
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "kernel launch",
+      "predicted_ms": 0.008,
+      "basis_ms": {
+        "published kernel launch": 0.008
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.1624,
+      "basis_ms": {
+        "published cudaMemcpyAsync to host": 0.1624
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "cudaStreamSynchronize",
+      "predicted_ms": 0.0026,
+      "basis_ms": {
+        "published cudaStreamSynchronize": 0.0026
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "cudaEventElapsedTime",
+      "predicted_ms": 0.0006,
+      "basis_ms": {
+        "published cudaEventElapsedTime": 0.0006
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "return and release result",
+      "predicted_ms": 0.0008,
+      "basis_ms": {
+        "published return and release result": 0.0008
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "complete call",
+      "predicted_ms": 0.2228,
+      "basis_ms": {
+        "published probe build call": 0.37745,
+        "published cudaStreamCreateWithFlags": 0.0019,
+        "published cudaEventCreate": 0.0014,
+        "published cudaMalloc": 0.05115,
+        "published cudaStreamSynchronize in cleanup": 0.0002,
+        "published cudaFree": 0.0965,
+        "published cudaEventDestroy": 0.0017,
+        "published cudaStreamDestroy": 0.0018
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "check input",
+      "predicted_ms": 0.0002,
+      "basis_ms": {
+        "published check input": 0.0002
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "allocate host result",
+      "predicted_ms": 0.0015,
+      "basis_ms": {
+        "published allocate host result": 0.0015
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "cudaEventRecord",
+      "predicted_ms": 0.02485,
+      "basis_ms": {
+        "published cudaEventRecord": 0.02485
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "cudaMemcpyAsync to device",
+      "predicted_ms": 0.0087,
+      "basis_ms": {
+        "published cudaMemcpyAsync to device": 0.0087
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "kernel launch",
+      "predicted_ms": 0.008,
+      "basis_ms": {
+        "published kernel launch": 0.008
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.17805,
+      "basis_ms": {
+        "published cudaMemcpyAsync to host": 0.17805
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "cudaStreamSynchronize",
+      "predicted_ms": 0.0027,
+      "basis_ms": {
+        "published cudaStreamSynchronize": 0.0027
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "cudaEventElapsedTime",
+      "predicted_ms": 0.0006,
+      "basis_ms": {
+        "published cudaEventElapsedTime": 0.0006
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "return and release result",
+      "predicted_ms": 0.0008,
+      "basis_ms": {
+        "published return and release result": 0.0008
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "complete call",
+      "predicted_ms": 0.2417,
+      "basis_ms": {
+        "published probe build call": 0.39325,
+        "published cudaStreamCreateWithFlags": 0.0019,
+        "published cudaEventCreate": 0.0014,
+        "published cudaMalloc": 0.0504,
+        "published cudaStreamSynchronize in cleanup": 0.0002,
+        "published cudaFree": 0.0944,
+        "published cudaEventDestroy": 0.00165,
+        "published cudaStreamDestroy": 0.0016
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "check input",
+      "predicted_ms": 0.00025,
+      "basis_ms": {
+        "published check input": 0.00025
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "allocate host result",
+      "predicted_ms": 0.0099,
+      "basis_ms": {
+        "published allocate host result": 0.0099
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "cudaEventRecord",
+      "predicted_ms": 0.0217,
+      "basis_ms": {
+        "published cudaEventRecord": 0.0217
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "cudaMemcpyAsync to device",
+      "predicted_ms": 0.0435,
+      "basis_ms": {
+        "published cudaMemcpyAsync to device": 0.0435
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "kernel launch",
+      "predicted_ms": 0.0096,
+      "basis_ms": {
+        "published kernel launch": 0.0096
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.3071,
+      "basis_ms": {
+        "published cudaMemcpyAsync to host": 0.3071
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "cudaStreamSynchronize",
+      "predicted_ms": 0.0024,
+      "basis_ms": {
+        "published cudaStreamSynchronize": 0.0024
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "cudaEventElapsedTime",
+      "predicted_ms": 0.0007,
+      "basis_ms": {
+        "published cudaEventElapsedTime": 0.0007
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "return and release result",
+      "predicted_ms": 0.00085,
+      "basis_ms": {
+        "published return and release result": 0.00085
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "uniform",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "complete call",
+      "predicted_ms": 0.4024,
+      "basis_ms": {
+        "published probe build call": 0.56755,
+        "published cudaStreamCreateWithFlags": 0.0021,
+        "published cudaEventCreate": 0.00145,
+        "published cudaMalloc": 0.0526,
+        "published cudaStreamSynchronize in cleanup": 0.0002,
+        "published cudaFree": 0.10545,
+        "published cudaEventDestroy": 0.00165,
+        "published cudaStreamDestroy": 0.0017
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "check input",
+      "predicted_ms": 0.0002,
+      "basis_ms": {
+        "published check input": 0.0002
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "allocate host result",
+      "predicted_ms": 0.0005,
+      "basis_ms": {
+        "published allocate host result": 0.0005
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "cudaEventRecord",
+      "predicted_ms": 0.02465,
+      "basis_ms": {
+        "published cudaEventRecord": 0.02465
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "cudaMemcpyAsync to device",
+      "predicted_ms": 0.0068,
+      "basis_ms": {
+        "published cudaMemcpyAsync to device": 0.0068
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "kernel launch",
+      "predicted_ms": 0.00795,
+      "basis_ms": {
+        "published kernel launch": 0.00795
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.1996,
+      "basis_ms": {
+        "published cudaMemcpyAsync to host": 0.1996
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "cudaStreamSynchronize",
+      "predicted_ms": 0.0024,
+      "basis_ms": {
+        "published cudaStreamSynchronize": 0.0024
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "cudaEventElapsedTime",
+      "predicted_ms": 0.0007,
+      "basis_ms": {
+        "published cudaEventElapsedTime": 0.0007
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "return and release result",
+      "predicted_ms": 0.0009,
+      "basis_ms": {
+        "published return and release result": 0.0009
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 32,
+      "measure": "complete call",
+      "predicted_ms": 0.31515,
+      "basis_ms": {
+        "published probe build call": 0.48065,
+        "published cudaStreamCreateWithFlags": 0.002,
+        "published cudaEventCreate": 0.0015,
+        "published cudaMalloc": 0.0533,
+        "published cudaStreamSynchronize in cleanup": 0.0002,
+        "published cudaFree": 0.10445,
+        "published cudaEventDestroy": 0.00205,
+        "published cudaStreamDestroy": 0.002
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "check input",
+      "predicted_ms": 0.0002,
+      "basis_ms": {
+        "published check input": 0.0002
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "allocate host result",
+      "predicted_ms": 0.0015,
+      "basis_ms": {
+        "published allocate host result": 0.0015
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "cudaEventRecord",
+      "predicted_ms": 0.0239,
+      "basis_ms": {
+        "published cudaEventRecord": 0.0239
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "cudaMemcpyAsync to device",
+      "predicted_ms": 0.0086,
+      "basis_ms": {
+        "published cudaMemcpyAsync to device": 0.0086
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "kernel launch",
+      "predicted_ms": 0.00785,
+      "basis_ms": {
+        "published kernel launch": 0.00785
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.17715,
+      "basis_ms": {
+        "published cudaMemcpyAsync to host": 0.17715
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "cudaStreamSynchronize",
+      "predicted_ms": 0.00255,
+      "basis_ms": {
+        "published cudaStreamSynchronize": 0.00255
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "cudaEventElapsedTime",
+      "predicted_ms": 0.0007,
+      "basis_ms": {
+        "published cudaEventElapsedTime": 0.0007
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "return and release result",
+      "predicted_ms": 0.0008,
+      "basis_ms": {
+        "published return and release result": 0.0008
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 256,
+      "measure": "complete call",
+      "predicted_ms": 0.2427,
+      "basis_ms": {
+        "published probe build call": 0.39915,
+        "published cudaStreamCreateWithFlags": 0.0019,
+        "published cudaEventCreate": 0.00145,
+        "published cudaMalloc": 0.0522,
+        "published cudaStreamSynchronize in cleanup": 0.0003,
+        "published cudaFree": 0.0971,
+        "published cudaEventDestroy": 0.0017,
+        "published cudaStreamDestroy": 0.0018
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "check input",
+      "predicted_ms": 0.0002,
+      "basis_ms": {
+        "published check input": 0.0002
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "allocate host result",
+      "predicted_ms": 0.01,
+      "basis_ms": {
+        "published allocate host result": 0.01
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "cudaEventRecord",
+      "predicted_ms": 0.0229,
+      "basis_ms": {
+        "published cudaEventRecord": 0.0229
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "cudaMemcpyAsync to device",
+      "predicted_ms": 0.0446,
+      "basis_ms": {
+        "published cudaMemcpyAsync to device": 0.0446
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "kernel launch",
+      "predicted_ms": 0.0101,
+      "basis_ms": {
+        "published kernel launch": 0.0101
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.30195,
+      "basis_ms": {
+        "published cudaMemcpyAsync to host": 0.30195
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "cudaStreamSynchronize",
+      "predicted_ms": 0.0025,
+      "basis_ms": {
+        "published cudaStreamSynchronize": 0.0025
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "cudaEventElapsedTime",
+      "predicted_ms": 0.00065,
+      "basis_ms": {
+        "published cudaEventElapsedTime": 0.00065
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "return and release result",
+      "predicted_ms": 0.00085,
+      "basis_ms": {
+        "published return and release result": 0.00085
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_baseline",
+      "side": 1024,
+      "measure": "complete call",
+      "predicted_ms": 0.411,
+      "basis_ms": {
+        "published probe build call": 0.56285,
+        "published cudaStreamCreateWithFlags": 0.0021,
+        "published cudaEventCreate": 0.0015,
+        "published cudaMalloc": 0.0528,
+        "published cudaStreamSynchronize in cleanup": 0.0002,
+        "published cudaFree": 0.09195,
+        "published cudaEventDestroy": 0.0016,
+        "published cudaStreamDestroy": 0.0017
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "check input",
+      "predicted_ms": 0.0003,
+      "basis_ms": {
+        "published check input": 0.0003
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "allocate host result",
+      "predicted_ms": 0.0004,
+      "basis_ms": {
+        "published allocate host result": 0.0004
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "cudaEventRecord",
+      "predicted_ms": 0.0217,
+      "basis_ms": {
+        "published cudaEventRecord": 0.0217
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "cudaMemcpyAsync to device",
+      "predicted_ms": 0.00665,
+      "basis_ms": {
+        "published cudaMemcpyAsync to device": 0.00665
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "kernel launch",
+      "predicted_ms": 0.00805,
+      "basis_ms": {
+        "published kernel launch": 0.00805
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.2113,
+      "basis_ms": {
+        "published cudaMemcpyAsync to host": 0.2113
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "cudaStreamSynchronize",
+      "predicted_ms": 0.0025,
+      "basis_ms": {
+        "published cudaStreamSynchronize": 0.0025
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "cudaEventElapsedTime",
+      "predicted_ms": 0.0006,
+      "basis_ms": {
+        "published cudaEventElapsedTime": 0.0006
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "return and release result",
+      "predicted_ms": 0.00085,
+      "basis_ms": {
+        "published return and release result": 0.00085
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 32,
+      "measure": "complete call",
+      "predicted_ms": 0.24345,
+      "basis_ms": {
+        "published probe build call": 0.40055,
+        "published cudaStreamCreateWithFlags": 0.0019,
+        "published cudaEventCreate": 0.0014,
+        "published cudaMalloc": 0.05445,
+        "published cudaStreamSynchronize in cleanup": 0.0003,
+        "published cudaFree": 0.0952,
+        "published cudaEventDestroy": 0.00195,
+        "published cudaStreamDestroy": 0.0019
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "check input",
+      "predicted_ms": 0.0002,
+      "basis_ms": {
+        "published check input": 0.0002
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "allocate host result",
+      "predicted_ms": 0.0015,
+      "basis_ms": {
+        "published allocate host result": 0.0015
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "cudaEventRecord",
+      "predicted_ms": 0.02085,
+      "basis_ms": {
+        "published cudaEventRecord": 0.02085
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "cudaMemcpyAsync to device",
+      "predicted_ms": 0.0086,
+      "basis_ms": {
+        "published cudaMemcpyAsync to device": 0.0086
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "kernel launch",
+      "predicted_ms": 0.0078,
+      "basis_ms": {
+        "published kernel launch": 0.0078
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.2798,
+      "basis_ms": {
+        "published cudaMemcpyAsync to host": 0.2798
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "cudaStreamSynchronize",
+      "predicted_ms": 0.0024,
+      "basis_ms": {
+        "published cudaStreamSynchronize": 0.0024
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "cudaEventElapsedTime",
+      "predicted_ms": 0.00065,
+      "basis_ms": {
+        "published cudaEventElapsedTime": 0.00065
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "return and release result",
+      "predicted_ms": 0.0008,
+      "basis_ms": {
+        "published return and release result": 0.0008
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 256,
+      "measure": "complete call",
+      "predicted_ms": 0.33825,
+      "basis_ms": {
+        "published probe build call": 0.49335,
+        "published cudaStreamCreateWithFlags": 0.0018,
+        "published cudaEventCreate": 0.0014,
+        "published cudaMalloc": 0.051,
+        "published cudaStreamSynchronize in cleanup": 0.0002,
+        "published cudaFree": 0.09695,
+        "published cudaEventDestroy": 0.0019,
+        "published cudaStreamDestroy": 0.00185
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "check input",
+      "predicted_ms": 0.0003,
+      "basis_ms": {
+        "published check input": 0.0003
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "allocate host result",
+      "predicted_ms": 0.0104,
+      "basis_ms": {
+        "published allocate host result": 0.0104
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "cudaEventRecord",
+      "predicted_ms": 0.02335,
+      "basis_ms": {
+        "published cudaEventRecord": 0.02335
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "cudaMemcpyAsync to device",
+      "predicted_ms": 0.04435,
+      "basis_ms": {
+        "published cudaMemcpyAsync to device": 0.04435
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "kernel launch",
+      "predicted_ms": 0.01005,
+      "basis_ms": {
+        "published kernel launch": 0.01005
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "cudaMemcpyAsync to host",
+      "predicted_ms": 0.39525,
+      "basis_ms": {
+        "published cudaMemcpyAsync to host": 0.39525
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "cudaStreamSynchronize",
+      "predicted_ms": 0.0026,
+      "basis_ms": {
+        "published cudaStreamSynchronize": 0.0026
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "cudaEventElapsedTime",
+      "predicted_ms": 0.0007,
+      "basis_ms": {
+        "published cudaEventElapsedTime": 0.0007
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "return and release result",
+      "predicted_ms": 0.0009,
+      "basis_ms": {
+        "published return and release result": 0.0009
+      }
+    },
+    {
+      "build": "context",
+      "workload": "tile_histogram",
+      "distribution": "single_bin",
+      "backend": "cuda_shared",
+      "side": 1024,
+      "measure": "complete call",
+      "predicted_ms": 0.4997,
+      "basis_ms": {
+        "published probe build call": 0.6618,
+        "published cudaStreamCreateWithFlags": 0.0022,
+        "published cudaEventCreate": 0.0016,
+        "published cudaMalloc": 0.05615,
+        "published cudaStreamSynchronize in cleanup": 0.00025,
+        "published cudaFree": 0.0982,
+        "published cudaEventDestroy": 0.0018,
+        "published cudaStreamDestroy": 0.0019
+      }
+    }
+  ]
+}
