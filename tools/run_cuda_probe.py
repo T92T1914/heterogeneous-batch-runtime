@@ -42,8 +42,28 @@ def cuda_conditions():
     return [c for c in run_cuda_gen4.conditions() if c[3] != "cpu_optimized_2"]
 
 
-def validate_steps(rows, protocol):
+def step_lists(protocol, build):
+    """The steps of each workload a build records, or None for a build with no probe point.
+
+    docs/cuda-probe-protocol.json lists the steps of its one probe build by workload. A protocol with
+    several probe builds lists them by build.
+    """
+    steps = protocol["steps"]
+    if build in steps:
+        return steps[build]
+    if build == "probe" and "masked_reduce" in steps:
+        return steps
+    return None
+
+
+def builds_of(protocol):
+    """Every build the protocol's blocks run, in the order of its first block."""
+    return list(dict.fromkeys(protocol["blocks"]))
+
+
+def validate_steps(rows, protocol, steps=None):
     """Raise ValueError unless the rows are every step of every CUDA call of one probe block, in order."""
+    steps = protocol["steps"] if steps is None else steps
     if not rows or list(rows[0]) != STEP_HEADER[1:]:
         raise ValueError(f"the step columns are not {','.join(STEP_HEADER[1:])}")
     if any(None in row or None in row.values() for row in rows):
@@ -51,7 +71,7 @@ def validate_steps(rows, protocol):
     expected = []
     for workload, side, distribution, backend in cuda_conditions():
         for iteration in range(protocol["iterations"]):
-            for position, step in enumerate(protocol["steps"][workload]):
+            for position, step in enumerate(steps[workload]):
                 expected.append((workload, side, distribution, backend, iteration, position, step))
     actual = [(r["workload"], int(r["side"]), r["distribution"], r["backend"], int(r["iteration"]),
                int(r["position"]), r["step"]) for r in rows]
@@ -86,10 +106,10 @@ def build_is_current(build_dir):
     return lines[-1] if result.returncode == 0 and lines else f"cmake --build exit {result.returncode}"
 
 
-def untracked_sources():
+def untracked_sources(protocol_path=PROTOCOL):
     """Files under the sources the benchmarks are built from that git does not track."""
     return run_pinned.git("status", "--porcelain", "--untracked-files=all", "--", "src", "include", "tools",
-                          "CMakeLists.txt", "docs/cuda-probe-protocol.json")
+                          "CMakeLists.txt", Path(protocol_path).resolve().relative_to(ROOT).as_posix())
 
 
 def split_block(rows, block, build=None):
@@ -108,8 +128,9 @@ def validate_session(call_rows, step_rows, protocol):
     for index, build in enumerate(blocks):
         run_cuda_gen4.validate(split_block(call_rows, index, build), protocol)
         steps = split_block(step_rows, index)
-        if build == "probe":
-            validate_steps(steps, protocol)
+        lists = step_lists(protocol, build)
+        if lists is not None:
+            validate_steps(steps, protocol, lists)
         elif steps:
             raise ValueError(f"block {index} ran the call build and has step rows")
 
@@ -129,32 +150,36 @@ def phase_of(index, marks):
 def collect(commands, binaries, out_dir, build_dir, desktop_load, identity=run_pinned.source_identity,
             gpu=run_pinned.gpu_state, protocol_path=PROTOCOL, watch_type=run_cuda_gen4.Watch,
             clock=time.perf_counter, commit_time=committed_utc, current=build_is_current,
-            untracked=untracked_sources):
+            untracked=None, environment=None):
     """Run every block with the link watched, then write both CSV files and the receipt. Returns the receipt.
 
-    commands maps each build to the command that starts it, and binaries to the file it runs.
+    commands maps each build to the command that starts it, and binaries to the file it runs. environment,
+    when given, returns more fields for the receipt, read once before the first block.
     """
     out_dir, protocol_path = Path(out_dir), Path(protocol_path)
     protocol = json.loads(protocol_path.read_text(encoding="utf-8"))
+    builds = builds_of(protocol)
     link = protocol["pcie_link"]
     name = protocol["evidence_name"]
     calls_name, steps_name, receipt_name = f"{name}-calls.csv", f"{name}-steps.csv", f"{name}-execution.json"
     if any((out_dir / n).exists() for n in (calls_name, steps_name, receipt_name)):
         raise SystemExit(f"An earlier {name} attempt is in {out_dir}. Rename and keep it first.")
     source = identity(protocol=protocol_path)
-    if untracked():
+    if (untracked() if untracked else untracked_sources(protocol_path)):
         raise SystemExit("Files the benchmarks are built from are not committed. Commit or remove them first.")
     dry_run = current(build_dir)
     if "no work to do" not in dry_run:
         raise SystemExit(f"The build is not up to date with the source: {dry_run}")
     receipt = {"schema_version": 1, **source, "protocol_committed_utc": commit_time(source["protocol_commit"]),
                "build_dry_run": dry_run, "protocol_sha256": run_pinned.sha256(protocol_path.read_bytes()),
-               "binary_sha256": {b: run_pinned.sha256(Path(binaries[b]).read_bytes()) for b in BUILDS},
+               "binary_sha256": {b: run_pinned.sha256(Path(binaries[b]).read_bytes()) for b in builds},
                "compilers": run_pinned.compilers(binaries["call"], build_dir), "cpu": platform.processor(),
                "os": platform.platform(), "desktop_load_confirmed": bool(desktop_load),
                "pcie_link": {"generation": link["generation"], "width": link["width"]}}
-    if run_pinned.compilers(binaries["probe"], build_dir) != receipt["compilers"]:
-        raise SystemExit("The two binaries come from different builds.")
+    if any(run_pinned.compilers(binaries[b], build_dir) != receipt["compilers"] for b in builds if b != "call"):
+        raise SystemExit("The binaries come from different builds.")
+    if environment is not None:
+        receipt.update(environment())
     out_dir.mkdir(parents=True, exist_ok=True)
     watch = watch_type(link, clock=clock)
     watch_errors = []
@@ -173,7 +198,8 @@ def collect(commands, binaries, out_dir, build_dir, desktop_load, identity=run_p
             for index, build in enumerate(protocol["blocks"]):
                 entry = {"index": index, "build": build, "gpu_before": run_pinned.guarded(gpu)}
                 steps_path = Path(scratch) / f"steps-{index}.csv"
-                command = [*commands[build], "--run", *([str(steps_path)] if build == "probe" else [])]
+                stepped = step_lists(protocol, build) is not None
+                command = [*commands[build], "--run", *([str(steps_path)] if stepped else [])]
                 process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                 first, block_begin = (watch.mark() if started is None else 0), clock()
                 try:
@@ -196,7 +222,7 @@ def collect(commands, binaries, out_dir, build_dir, desktop_load, identity=run_p
                 if header is not None:
                     headers.add(("call", header))
                 call_lines += lines
-                if build == "probe":
+                if stepped:
                     data = steps_path.read_bytes() if steps_path.exists() else b""
                     entry["steps_sha256"] = run_pinned.sha256(data)
                     if data:
@@ -268,12 +294,12 @@ def collect(commands, binaries, out_dir, build_dir, desktop_load, identity=run_p
 CALIBRATION = ("probe clock read ns", "probe clock step ns", "probe point ns")
 
 
-def calibration(receipt):
-    """For each probe block, the mean clock read, the smallest clock step and the mean probe point it
-    printed, in nanoseconds."""
+def calibration(receipt, stepped=("probe",)):
+    """For each block of a probe build, the mean clock read, the smallest clock step and the mean probe
+    point it printed, in nanoseconds."""
     found = []
     for block in receipt["blocks"]:
-        if block["build"] == "probe":
+        if block["build"] in stepped:
             values = {}
             for name in CALIBRATION:
                 lines = [line for line in block["stderr"] if line.startswith(name + " ")]

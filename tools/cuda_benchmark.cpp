@@ -54,6 +54,14 @@ int main(int argc, char** argv) {
                     if (std::string(distribution)=="single_bin" && std::string(workload)!="tile_histogram") continue;
                     for (auto backend : {"cpu_optimized_2", "cuda_baseline", "cuda_shared"}) {
                         if (std::string(backend)=="cuda_shared" && std::string(workload)!="tile_histogram") continue;
+#ifdef HBR_PROBE_CONTEXT
+                        // The context build sends every CUDA histogram call through one CudaHistogramContext for each
+                        // backend, side and distribution, made before its first call and closed after its last, outside
+                        // every call's timing. Its probe points then go out with the next call's begin.
+                        std::unique_ptr<hbr::CudaHistogramContext> context;
+                        if (std::string(workload)=="tile_histogram" && std::string(backend)!="cpu_optimized_2")
+                            context=std::make_unique<hbr::CudaHistogramContext>(side,side,64,64,std::string(backend)=="cuda_shared");
+#endif
                         for (int iteration=0; iteration<(profile?1:6); ++iteration) {
                             hbr::CudaTiming timing{}; double checksum=0;
                             const auto begin=std::chrono::steady_clock::now();
@@ -66,6 +74,10 @@ int main(int argc, char** argv) {
                                 else { auto r=hbr::stencil3x3(values,side,side); checksum=r[r.size()/2]; }
                             } else if (std::string(workload)=="masked_reduce") {
                                 auto r=hbr::cuda_masked_reduce(values,mask); checksum=r.value; timing=r.timing;
+#ifdef HBR_PROBE_CONTEXT
+                            } else if (context) {
+                                auto r=context->run(image); checksum=static_cast<double>(r.value[7]); timing=r.timing;
+#endif
                             } else if (std::string(workload)=="tile_histogram") {
                                 auto r=hbr::cuda_tile_histogram(image,side,side,64,64,std::string(backend)=="cuda_shared"); checksum=static_cast<double>(r.value[7]); timing=r.timing;
                             } else { auto r=hbr::cuda_stencil3x3(values,side,side); checksum=r.value[r.value.size()/2]; timing=r.timing; }
@@ -88,6 +100,9 @@ int main(int argc, char** argv) {
                             }
 #endif
                         }
+#ifdef HBR_PROBE_CONTEXT
+                        if (context) context->close();
+#endif
                     }
                 }
             }

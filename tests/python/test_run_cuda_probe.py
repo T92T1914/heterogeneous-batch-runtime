@@ -33,9 +33,15 @@ GEN4_SOURCES = {"src/cuda.cu": "ffbc21d40c601f4a29a1970666a2d22aff0101c7bbe29cd5
 
 
 def strip_probe(text):
-    """The source with every HBR_PROBE_STEPS block and every HBR_PROBE point taken out."""
-    text = re.sub(r"#ifdef HBR_PROBE_STEPS\n.*?#endif\n", "", text, flags=re.S)
-    return re.sub(r' HBR_PROBE\("[^"]*"\);', "", text)
+    """The source with every HBR_PROBE block and every HBR_PROBE point taken out.
+
+    The blocks are those under #ifdef HBR_PROBE_STEPS, HBR_PROBE_CONTEXT and the like, and those that
+    define the points of docs/cuda-split-protocol.json. The points are HBR_PROBE, HBR_PROBE_CHECK and
+    HBR_PROBE_WAIT_FOR_KERNELS, each standing as its own statement.
+    """
+    text = re.sub(r"#ifdef HBR_PROBE_\w+\n.*?#endif\n", "", text, flags=re.S)
+    text = re.sub(r"#if defined\(HBR_PROBE_STEPS\)[^\n]*\n.*?#endif\n", "", text, flags=re.S)
+    return re.sub(r" HBR_PROBE\w*\([^;]*\);", "", text)
 
 
 def test_without_the_probe_the_sources_are_those_of_the_generation_4_run():
@@ -59,7 +65,9 @@ def test_the_protocol_names_every_probe_point_and_no_other():
     named = set(re.findall(r'HBR_PROBE\("([^"]*)"\)', (ROOT / "src" / "cuda.cu").read_text(encoding="utf-8")))
     named |= set(re.findall(r'hbr::probe::point\("([^"]*)"\)',
                             (ROOT / "tools" / "cuda_benchmark.cpp").read_text(encoding="utf-8"))) - {"calibration"}
-    assert named == {step for steps in PROTOCOL["steps"].values() for step in steps}
+    # Check owner stands only in CudaHistogramContext::run, which the probe build never calls.
+    # docs/cuda-split-protocol.json names it for its context build.
+    assert named - {"check owner"} == {step for steps in PROTOCOL["steps"].values() for step in steps}
     for steps in PROTOCOL["steps"].values():
         assert steps[0] == "check input" and steps[-1] == "return and release result"
         assert len(steps) <= 64
