@@ -246,3 +246,16 @@ def test_git_holds_the_protocol_and_forecast_commit_before_the_samples():
             pytest.skip(f"{path.as_posix()} is not committed yet")
         # The commit that first added the samples comes after the protocol commit.
         assert added[-1] != commit and git("merge-base", "--is-ancestor", commit, added[-1]).returncode == 0
+
+
+@pytest.mark.parametrize("name, old, new, message", [
+    ("cuda-split-results.md", b"avoided in 12 of 12", b"avoided in 11 of 12", "split results page differs"),
+    ("evidence/cuda-split-forecast-check.csv", b",not explained,", b",session,", "split check table differs"),
+])
+def test_a_changed_page_or_check_table_fails(tmp_path, name, old, new, message):
+    root = copy(tmp_path)
+    path = root / "docs" / name
+    data = path.read_bytes()
+    assert old in data
+    path.write_bytes(data.replace(old, new, 1))
+    assert message in failure(root)
