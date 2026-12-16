@@ -8,6 +8,7 @@
         "workload": "masked_reduce",
         "distribution": "uniform",
         "backend": "cuda_baseline",
+        "label": "masked reduce",
         "side": 32,
         "wait_ms": 0.17235,
         "copy_ms": 0.0166
@@ -16,6 +17,7 @@
         "workload": "stencil3x3",
         "distribution": "uniform",
         "backend": "cuda_baseline",
+        "label": "stencil",
         "side": 32,
         "wait_ms": 0.1713,
         "copy_ms": 0.0111
@@ -24,6 +26,7 @@
         "workload": "tile_histogram",
         "distribution": "uniform",
         "backend": "cuda_baseline",
+        "label": "histogram, uniform, global bins",
         "side": 32,
         "wait_ms": 0.1671,
         "copy_ms": 0.0107
@@ -32,6 +35,7 @@
         "workload": "tile_histogram",
         "distribution": "uniform",
         "backend": "cuda_shared",
+        "label": "histogram, uniform, shared bins",
         "side": 32,
         "wait_ms": 0.1621,
         "copy_ms": 0.0104
@@ -40,6 +44,7 @@
         "workload": "tile_histogram",
         "distribution": "single_bin",
         "backend": "cuda_baseline",
+        "label": "histogram, one bin, global bins",
         "side": 32,
         "wait_ms": 0.1603,
         "copy_ms": 0.0116
@@ -48,6 +53,7 @@
         "workload": "tile_histogram",
         "distribution": "single_bin",
         "backend": "cuda_shared",
+        "label": "histogram, one bin, shared bins",
         "side": 32,
         "wait_ms": 0.1818,
         "copy_ms": 0.0099
@@ -58,6 +64,7 @@
         "workload": "tile_histogram",
         "distribution": "uniform",
         "backend": "cuda_baseline",
+        "label": "histogram, uniform, global bins",
         "side": 32,
         "probe_call_ms": 0.3685,
         "predicted_call_ms": 0.2104,
@@ -67,6 +74,7 @@
         "workload": "tile_histogram",
         "distribution": "uniform",
         "backend": "cuda_shared",
+        "label": "histogram, uniform, shared bins",
         "side": 32,
         "probe_call_ms": 0.3649,
         "predicted_call_ms": 0.2228,
@@ -76,6 +84,7 @@
         "workload": "tile_histogram",
         "distribution": "single_bin",
         "backend": "cuda_baseline",
+        "label": "histogram, one bin, global bins",
         "side": 32,
         "probe_call_ms": 0.36515,
         "predicted_call_ms": 0.31515,
@@ -85,6 +94,7 @@
         "workload": "tile_histogram",
         "distribution": "single_bin",
         "backend": "cuda_shared",
+        "label": "histogram, one bin, shared bins",
         "side": 32,
         "probe_call_ms": 0.35895,
         "predicted_call_ms": 0.24345,
@@ -107,9 +117,11 @@
   "palette_roles": [
     "canvas",
     "text",
-    "muted"
+    "muted",
+    "border"
   ],
   "renderer": "tools/render_split_figure.py",
+  "matplotlib": "3.11.1",
   "spacing_px": {
     "title_to_subtitle": 16,
     "before_panels": 48,
@@ -120,6 +132,8 @@
     "row_gap": 30,
     "value_gap": 14,
     "outline": 2,
+    "axis": 2,
+    "axis_overhang": 6,
     "before_footer": 48,
     "below_footer": 49,
     "line_spacing": 1.3
@@ -154,7 +168,7 @@
     },
     "cuda-split-steps-obscur-narrow": {
       "width": 960,
-      "height": 2996,
+      "height": 3175,
       "margin": 48,
       "sizes_pt": {
         "title": 40,
@@ -168,14 +182,14 @@
         {
           "panel": 1,
           "left": 48.0,
-          "top": 498.288,
-          "bottom": 1438.942
+          "top": 617.454,
+          "bottom": 1558.108
         },
         {
           "panel": 2,
           "left": 48.0,
-          "top": 1494.942,
-          "bottom": 2604.683
+          "top": 1614.108,
+          "bottom": 2723.849
         }
       ]
     }
@@ -210,12 +224,13 @@
   },
   "inputs_sha256_lf": {
     "docs/figure-tokens-obscur.json": "3d2af60fb37b5a07d614b3cd89b60a07139f2a487853229c6ff71a719d50bb39",
-    "tools/render_split_figure.py": "e0fd56465c1de59e5e2527cdf085050fe8037678b739977c29df6ca870a19778"
+    "tools/render_split_figure.py": "52611f0457d23cde90e5511f9d91436e820526e2b5c03b240a8088bae3adc87b",
+    "tools/render_ownership_figure.py": "387fa24910818ec1d9e39f43211cf27f7e496d933dd0908b3e5e5a2e65eebd9f"
   },
   "outputs_sha256": {
-    "docs/cuda-split-steps-obscur.png": "292ed037fcf88dfcf377b08013e2b31c0cbc66dd7fca16a01431228795ae5a28",
-    "docs/cuda-split-steps-obscur.svg": "b4ce5ee74eccc21875b5a18639a70b55893b9346b762257777663c58877b0da1",
-    "docs/cuda-split-steps-obscur-narrow.png": "febcd73dffc51265e43069b1b2f82c601b6e8535c0575353f665527080e0aede",
-    "docs/cuda-split-steps-obscur-narrow.svg": "398224cb8807f1e0e6ddb7d8ff08daf49637dd16659af89ff0ce765161d4ee7e"
+    "docs/cuda-split-steps-obscur.png": "12324b396d11eda87ea8d4543f6a3358f77e14068982964c0da5627d121cc818",
+    "docs/cuda-split-steps-obscur.svg": "95f4f89ae16294cbaf878b466a229b0ce2528d1eed0c025c20aa0eb1a7f4c186",
+    "docs/cuda-split-steps-obscur-narrow.png": "8aec461f581b2eda206621692055f8fc30ddf813612268f0c7ceea2fcd01bf4f",
+    "docs/cuda-split-steps-obscur-narrow.svg": "5d779e00383bb5417f73722d6b3ca9a779e1bf49d1ac6e7fdcd7f4ae1608894f"
   }
 }

@@ -27,7 +27,7 @@ NAME = report_cuda_split.FIGURE
 FILES = tuple(f"docs/{NAME}{suffix}" for suffix in (".png", ".svg", "-narrow.png", "-narrow.svg"))
 SOURCES = ("docs/evidence/cuda-split-calls.csv", "docs/evidence/cuda-split-steps.csv",
            "docs/evidence/cuda-split-execution.json", "docs/evidence/cuda-split-forecast.json")
-INPUTS = (ownership.PALETTE, "tools/render_split_figure.py")
+INPUTS = (ownership.PALETTE, "tools/render_split_figure.py", "tools/render_ownership_figure.py")
 # Sources hashed as text with LF line ends, as the repository keeps them, so a copy with CRLF line
 # ends reads the same.
 TEXT_SOURCES = ("docs/evidence/cuda-split-execution.json",)
@@ -40,25 +40,25 @@ EDITIONS = {
            "sizes_pt": {"title": 40, "subtitle": 33, "panel_title": 34, "body": 33, "footer": 33}},
 }
 SPACING = {"title_to_subtitle": 16, "before_panels": 48, "title_to_rows": 20, "label_to_bar": 8, "bar": 30,
-           "bar_gap": 22, "row_gap": 30, "value_gap": 14, "outline": 2, "before_footer": 48, "below_footer": 49,
+           "bar_gap": 22, "row_gap": 30, "value_gap": 14, "outline": 2, "axis": 2, "axis_overhang": 6, "before_footer": 48, "below_footer": 49,
            "line_spacing": 1.3}
 TITLE = "The copy back step in its two parts, and the histogram call through the reuse context."
-SUBTITLE = ("Medians of 20 warm calls of each build at 32 by 32 in microseconds, on one scale in both panels. "
-            "Bars start at zero.")
+SUBTITLE = ("Solid bars are medians of 20 warm calls of each build at 32 by 32 and dashed bars the forecast. "
+            "Microseconds from zero, on one scale in both panels.")
 PANELS = ("1. The copy back step of the wait build: the wait for the kernels, then the copy to the host.",
           "2. The histogram call: the probe build call, its forecast and the call through the reuse context.")
-FOOTER = ("One session on one RTX 4090 on December 16, 2026, with the forecast committed before its first "
-          "sample. Every size and every prediction is in docs/cuda-split-results.md.")
+FOOTER = ("One session on one RTX\u00a04090 on December 16, 2026, with the forecast committed before its first "
+          "sample. The tables of docs/cuda-split-results.md hold every size, and its check table every prediction.")
 DASH = (0, (6, 4))
 
 
 def points(root=ROOT):
     """The plotted values, rounded so the record reads the same on every machine."""
     numbers = report_cuda_split.analyse(report_cuda_split.load(root))
-    copy_back = [{"workload": c[0], "distribution": c[1], "backend": c[2], "side": SIDE,
+    copy_back = [{"workload": c[0], "distribution": c[1], "backend": c[2], "label": cost_model.LABELS[c], "side": SIDE,
                   "wait_ms": round(numbers["copy_back"][(*c, SIDE)]["wait"], 9),
                   "copy_ms": round(numbers["copy_back"][(*c, SIDE)]["copy"], 9)} for c in cost_model.CONDITIONS]
-    context = [{"workload": c[0], "distribution": c[1], "backend": c[2], "side": SIDE,
+    context = [{"workload": c[0], "distribution": c[1], "backend": c[2], "label": cost_model.LABELS[c], "side": SIDE,
                 "probe_call_ms": round(numbers["context"][(*c, SIDE)]["probe"], 9),
                 "predicted_call_ms": round(report_cuda_split.find(numbers, "context", (*c, SIDE), "complete call")["predicted"], 9),
                 "context_call_ms": round(numbers["context"][(*c, SIDE)]["context"], 9)} for c in report_cuda_split.HISTOGRAM]
@@ -104,10 +104,10 @@ def us(value_ms):
 
 def rows(data):
     """Each panel's rows: a condition label and its bars, each bar a list of segments and a value text."""
-    copy_back = [(cost_model.LABELS[(p["workload"], p["distribution"], p["backend"])],
+    copy_back = [(p["label"],
                   [([("fill", p["wait_ms"]), ("open", p["copy_ms"])],
                     f"wait {us(p['wait_ms'])}, copy {us(p['copy_ms'])}")]) for p in data["copy_back"]]
-    context = [(cost_model.LABELS[(p["workload"], p["distribution"], p["backend"])],
+    context = [(p["label"],
                 [([("open", p["probe_call_ms"])], f"probe build {us(p['probe_call_ms'])}"),
                  ([("dashed", p["predicted_call_ms"])], f"forecast {us(p['predicted_call_ms'])}"),
                  ([("fill", p["context_call_ms"])], f"context {us(p['context_call_ms'])}")]) for p in data["context"]]
@@ -181,7 +181,9 @@ def draw(data, roles, faces, metrics, *, narrow, output):
         y = place(left, top, title, sizes["panel_title"], "SemiBold", "text", panel_width) + space["title_to_rows"]
         for label, bars in panel:
             y = place(left, y, label, body, "Regular", "muted", panel_width) + space["label_to_bar"]
+            bars_top = y
             for segments, text in bars:
+                bars_bottom = y + space["bar"]
                 x = left
                 for kind, value in segments:
                     length = value * scale
@@ -197,6 +199,9 @@ def draw(data, roles, faces, metrics, *, narrow, output):
                 texts.append(axes.text(x + space["value_gap"], baseline, text, va="baseline", ha="left",
                                        fontproperties=faces["Regular"](body), color=roles["text"]))
                 y += space["bar"] + space["bar_gap"]
+            # The zero line, in border, beside this condition's bars only, clear of its label.
+            axes.plot([left, left], [bars_top - space["axis_overhang"], bars_bottom + space["axis_overhang"]],
+                      color=roles["border"], linewidth=space["axis"] * PT, solid_capstyle="butt", zorder=3)
             y += space["row_gap"] - space["bar_gap"]
         geometry.append({"panel": index + 1, "left": round(left, 3), "top": round(top, 3), "bottom": round(y, 3)})
         row_bottom = max(row_bottom, y)
@@ -233,10 +238,10 @@ def main():
     args = parser.parse_args()
     if args.check:
         check_outputs()
-        print("Split figure values, sources and four committed exports match; no workload executed")
+        print("Split figure values, sources and four committed exports match. No workload executed")
         return
     if args.font_dir is None:
-        parser.error("Supply --font-dir or HBR_FONT_DIR; fonts are never bundled")
+        parser.error("Supply --font-dir or HBR_FONT_DIR. Fonts are never bundled")
     import matplotlib
     matplotlib.use("Agg")
     matplotlib.rcParams.update({"svg.fonttype": "path", "svg.hashsalt": "hbr-split-v1"})
@@ -251,14 +256,14 @@ def main():
               "and the histogram call through the reuse context beside the probe build call and its forecast, "
               "at 32 by 32 from the split probe session", "new_measurement": False, "points": data,
               "sources_sha256": {name: ownership.digest(ROOT / name, text=name in TEXT_SOURCES) for name in SOURCES},
-              "palette": tokens["source"], "palette_roles": ["canvas", "text", "muted"],
-              "renderer": "tools/render_split_figure.py", "spacing_px": SPACING, "layouts": layouts,
+              "palette": tokens["source"], "palette_roles": ["canvas", "text", "muted", "border"],
+              "renderer": "tools/render_split_figure.py", "matplotlib": matplotlib.__version__, "spacing_px": SPACING, "layouts": layouts,
               "typography": {"files": font_record, "vertical_metrics": metrics, "svg": "Outlined labels",
                              "font_binaries_distributed": False},
               "inputs_sha256_lf": {name: ownership.digest(ROOT / name, text=True) for name in INPUTS},
               "outputs_sha256": {name: ownership.digest(ROOT / name) for name in FILES}}
     (ROOT / RECORD).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print("Rendered the split steps chart in two editions; no numerical or native work executed")
+    print("Rendered the split steps chart in two editions. No numerical or native work executed")
 
 
 if __name__ == "__main__":

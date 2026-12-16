@@ -5,8 +5,8 @@ This page answers the three questions of the [split probe protocol](cuda-split-p
 At 32 by 32 the copy back step is mostly the wait for the kernels, 160.3 to 181.8 us of it, while the copy that follows takes 9.9 to 16.6 us. Through the reuse context the histogram calls at 32 by 32 take 34.3 to 58.5 us, against 358.9 to 368.5 us for the same calls without the context in the probe build, and beyond the steps a context call does not take, most of what it saves is in the copy to the host. The range check takes 66.5% to 69.4% of check input for masked reduce at every size. Of the 192 predictions, 117 missed, 12 of them because the measured median is zero, and 103 of the misses are in the context build, whose forecast expected it to save the steps it does not take and nothing more.
 
 <picture>
-  <source media="(max-width: 680px)" srcset="cuda-split-steps-obscur-narrow.png" width="960" height="2996">
-  <img src="cuda-split-steps-obscur.png" alt="Two bar charts at 32 by 32 on one scale in microseconds. The first splits the copy back step of each of the six conditions into the wait for the kernels, a filled bar, and the copy to the host that follows, an open bar. The second sets each histogram condition's probe build call, an open bar, beside its forecast, a dashed bar, and its call through the reuse context, a filled bar. The tables below hold every value." width="900">
+  <source media="(max-width: 680px)" srcset="cuda-split-steps-obscur-narrow.png" width="960" height="3175">
+  <img src="cuda-split-steps-obscur.png" alt="Two bar charts at 32 by 32 on one scale in microseconds. The first splits the copy back step of each of the six conditions into the wait for the kernels, a filled bar, and the copy to the host that follows, an open bar. The second sets each histogram condition's probe build call, an open bar, beside its forecast, a dashed bar, and its call through the reuse context, a filled bar. The tables below hold every value." width="900" height="858">
 </picture>
 
 ## How the session ran

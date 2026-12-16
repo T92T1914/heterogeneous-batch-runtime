@@ -355,6 +355,7 @@ def report(data, numbers, figure):
     near_copy = [c for c in smaller if c in near]
     far_copy = [c for c in smaller if c not in near]
     require(far_copy, "every context copy at 32 and 256 lands near the wait build's copy, which the page does not say")
+    require(near_copy, "no context copy at 32 and 256 lands near the wait build's copy, which the page does not say")
     require({c[1] for c in far_copy} == {"single_bin"}, "a context copy far from the copy alone is no longer a one bin histogram")
     bins = {"cuda_baseline": "global bins", "cuda_shared": "shared bins"}
     far_text = " and ".join(f"with {bins[b]} at {' and '.join(str(c[3]) for c in far_copy if c[2] == b)}"
@@ -421,7 +422,7 @@ At 32 by 32 the copy back step is mostly the wait for the kernels, {min(copy_bac
 
 <picture>
   <source media="(max-width: 680px)" srcset="{FIGURE}-narrow.png" width="{narrow['width']}" height="{narrow['height']}">
-  <img src="{FIGURE}.png" alt="Two bar charts at 32 by 32 on one scale in microseconds. The first splits the copy back step of each of the six conditions into the wait for the kernels, a filled bar, and the copy to the host that follows, an open bar. The second sets each histogram condition's probe build call, an open bar, beside its forecast, a dashed bar, and its call through the reuse context, a filled bar. The tables below hold every value." width="900">
+  <img src="{FIGURE}.png" alt="Two bar charts at 32 by 32 on one scale in microseconds. The first splits the copy back step of each of the six conditions into the wait for the kernels, a filled bar, and the copy to the host that follows, an open bar. The second sets each histogram condition's probe build call, an open bar, beside its forecast, a dashed bar, and its call through the reuse context, a filled bar. The tables below hold every value." width="900" height="{round(900 * wide['height'] / wide['width'])}">
 </picture>
 
 ## How the session ran

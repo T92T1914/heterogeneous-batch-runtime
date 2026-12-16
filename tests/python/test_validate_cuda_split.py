@@ -286,3 +286,14 @@ def test_a_missing_narrow_edition_fails(tmp_path):
     del record["outputs_sha256"]["docs/cuda-split-steps-obscur-narrow.svg"]
     path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     assert "Wide and narrow PNG and SVG editions are required" in failure(root)
+
+
+def test_a_renamed_condition_leaves_the_figure_stale(tmp_path):
+    root = copy(tmp_path)
+    path = root / "tools" / "cost_model.py"
+    text = path.read_text(encoding="utf-8")
+    assert text.count(': "masked reduce",') == 1
+    path.write_text(text.replace(': "masked reduce",', ': "masked sum",'), encoding="utf-8")
+    result = subprocess.run([sys.executable, str(root / "tools" / "render_split_figure.py"), "--check"],
+                            capture_output=True, text=True, cwd=root)
+    assert result.returncode != 0 and "Split figure values differ from the report" in result.stderr
