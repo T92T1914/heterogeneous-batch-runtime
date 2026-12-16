@@ -418,7 +418,7 @@ The two runs differ in more than the link. [The protocol](cuda-gen4-protocol.jso
 The GPU rows give the utilization and the memory in use that each receipt records. At 1024 by 1024 the masked reduce upload median went from {ups['masked_reduce']['september']:.5f} to {ups['masked_reduce']['measured']:.5f} ms, {ups['masked_reduce']['september'] / ups['masked_reduce']['measured']:.3f} times faster, and the stencil upload from {ups['stencil3x3']['september']:.5f} to {ups['stencil3x3']['measured']:.5f} ms, {ups['stencil3x3']['september'] / ups['stencil3x3']['measured']:.3f} times faster, where the pinned runs gave a ratio of {ratio:.4f}. These two runs differ in more than the link, as the table shows, so neither ratio says what generation the link was at in September.
 
 {report_cuda_probe.section(data['probe'], data['probe_numbers'])}
-A [second probe session on December 16, 2026](cuda-split-results.md) splits the copy to the host into the wait for the kernels and the copy, times the same steps through the reuse context and splits check input of masked reduce, each beside predictions committed before its first sample.
+A [second probe session on December 16, 2026](cuda-split-results.md) splits the copy to the host into the wait for the kernels and the copy, times the steps of the histogram call through the reuse context and splits check input of masked reduce, each beside predictions committed before its first sample.
 
 ## Limits
 

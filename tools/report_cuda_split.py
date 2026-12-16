@@ -14,12 +14,14 @@ percent from the measured median, or when the measured median is zero. Each miss
 reason. The reasons were written after the session and before this report, and each names
 what carries a miss, never a cause:
 
-under 1 us: the prediction and the measurement both lie under 1 us, ten steps of the clock's
-100 ns or fewer, so one step of the clock is a tenth of the value or more.
+under 1 us: the prediction and the measurement both lie under 1 us, fewer than ten steps of the
+clock's 100 ns, so one step of the clock is more than a tenth of the value.
 session: the forecast's own rule, fed with this session's probe build medians in place of the
 published ones, lies within 25 percent of the measurement. The miss is then carried by a change
 between the two sessions, and the report names no cause for that change.
 not explained: anything else.
+
+A miss takes the first of these that fits, in this order.
 
 Run with --write to write the page and the check table, with --check to check both, and with no
 argument to print the answers. Nothing here measures anything.
@@ -344,9 +346,17 @@ def report(data, numbers):
     require(all(p > 0.5 for p in copy_part.values()),
             "the copy to the host no longer carries most of the saving beyond the steps the context does not take")
     smaller = [c for c in context if c[3] < 1024]
-    near_copy = [c for c in smaller if abs(context[c]["context_copy"] / context[c]["wait_copy"] - 1) <= MISS]
-    far_copy = [c for c in smaller if c not in near_copy]
-    require(0 < len(far_copy) < len(near_copy), "the context copies near the wait build's copy are no longer most of them")
+    largest = [c for c in context if c[3] == 1024]
+    near = {c for c in context if abs(context[c]["context_copy"] / context[c]["wait_copy"] - 1) <= MISS}
+    near_copy = [c for c in smaller if c in near]
+    far_copy = [c for c in smaller if c not in near]
+    require(far_copy, "every context copy at 32 and 256 lands near the wait build's copy, which the page does not say")
+    require({c[1] for c in far_copy} == {"single_bin"}, "a context copy far from the copy alone is no longer a one bin histogram")
+    bins = {"cuda_baseline": "global bins", "cuda_shared": "shared bins"}
+    far_text = " and ".join(f"with {bins[b]} at {' and '.join(str(c[3]) for c in far_copy if c[2] == b)}"
+                            for b in bins if any(c[2] == b for c in far_copy))
+    require(all(v["context_copy"] < v["probe_copy"] for v in context.values()),
+            "a context copy step is no longer shorter than the probe build's")
     calls_predicted = [find(numbers, "context", c, "complete call") for c in context]
     require(all(e["miss"] and e["error"] > 0 for e in calls_predicted),
             "a context call no longer lies more than 25% under its prediction")
@@ -365,6 +375,7 @@ def report(data, numbers):
     # Check owner has no prediction. Its medians are read straight from the steps.
     owner_values = sorted(check_owner_medians(data))
     context_misses = sum(1 for e in entries if e["miss"] and e["build"] == "context")
+    zero_misses = sum(1 for e in entries if e["miss"] and e["error"] is None)
 
     # Check input.
     check = numbers["check"]
@@ -400,9 +411,9 @@ def report(data, numbers):
     blocks = ", ".join(protocol["blocks"])
     return f"""# The split probe session
 
-This page answers the three questions of the [split probe protocol](cuda-split-protocol.json): what the copy back step of one complete CUDA call is made of, what the reuse context `CudaHistogramContext` saves, and which part of check input takes the time for masked reduce. Each answer comes from one session on {started:%B} {started.day}, {started.year}, set beside {len(entries)} predictions that were committed before its first sample. It follows the [fixed cost section](cuda-gen4-results.md#what-the-fixed-cost-is-made-of) of the generation 4 page, which named these three questions as open.
+This page answers the three questions of the [split probe protocol](cuda-split-protocol.json): what the copy back step of one complete CUDA call is made of, what the reuse context `CudaHistogramContext` saves, and which part of check input takes the time for masked reduce. Each answer comes from one session on {started:%B} {started.day}, {started.year}, set beside {len(entries)} predictions that were committed before its first sample. It follows the [fixed cost section](cuda-gen4-results.md#what-the-fixed-cost-is-made-of) of the generation 4 page, and its predictions start from that section's probe session.
 
-At 32 by 32 the copy back step is mostly the wait for the kernels, {min(copy_back[c]['wait'] for c in small) * 1000:.1f} to {max(copy_back[c]['wait'] for c in small) * 1000:.1f} us of it, while the copy that follows takes {min(copy_back[c]['copy'] for c in small) * 1000:.1f} to {max(copy_back[c]['copy'] for c in small) * 1000:.1f} us. Through the reuse context the histogram calls at 32 by 32 take {min(context[c]['context'] for c in context if c[3] == 32) * 1000:.1f} to {max(context[c]['context'] for c in context if c[3] == 32) * 1000:.1f} us, against {min(context[c]['probe'] for c in context if c[3] == 32) * 1000:.1f} to {max(context[c]['probe'] for c in context if c[3] == 32) * 1000:.1f} us for the plain call in the same session, and beyond the steps a context call does not take, most of what it saves is in the copy to the host. The range check takes {min(share_values):.1%} to {max(share_values):.1%} of check input for masked reduce at every size. Of the {len(entries)} predictions, {misses} missed by more than 25 percent, {context_misses} of them in the context build, whose forecast expected it to save the steps it does not take and nothing more.
+At 32 by 32 the copy back step is mostly the wait for the kernels, {min(copy_back[c]['wait'] for c in small) * 1000:.1f} to {max(copy_back[c]['wait'] for c in small) * 1000:.1f} us of it, while the copy that follows takes {min(copy_back[c]['copy'] for c in small) * 1000:.1f} to {max(copy_back[c]['copy'] for c in small) * 1000:.1f} us. Through the reuse context the histogram calls at 32 by 32 take {min(context[c]['context'] for c in context if c[3] == 32) * 1000:.1f} to {max(context[c]['context'] for c in context if c[3] == 32) * 1000:.1f} us, against {min(context[c]['probe'] for c in context if c[3] == 32) * 1000:.1f} to {max(context[c]['probe'] for c in context if c[3] == 32) * 1000:.1f} us for the same calls without the context in the probe build, and beyond the steps a context call does not take, most of what it saves is in the copy to the host. The range check takes {min(share_values):.1%} to {max(share_values):.1%} of check input for masked reduce at every size. Of the {len(entries)} predictions, {misses} missed, {zero_misses} of them because the measured median is zero, and {context_misses} of the misses are in the context build, whose forecast expected it to save the steps it does not take and nothing more.
 
 ## How the session ran
 
@@ -414,7 +425,7 @@ The [execution receipt](evidence/cuda-split-execution.json) names the four binar
 
 [`tools/forecast_cuda_split.py`](../tools/forecast_cuda_split.py) wrote the [forecast](evidence/cuda-split-forecast.json) from the published probe session alone. Each prediction is the median of 20 warm samples of one step, one sum of steps or the complete call, for one build, condition and size. The error is the prediction over the measured median, less one, and a prediction misses when the error lies beyond 25 percent either way or the measured median is zero. Every prediction, its measurement, its error and the reason for each miss are in the [check table](evidence/cuda-split-forecast-check.csv).
 
-The reasons were written after the session and before this page. Each names what carries a miss and none names a cause. Under 1 us means the prediction and the measurement both lie under 1 us, ten steps of the clock or fewer. Session means that the forecast's own rule, fed with the medians of this session's probe build in place of the published ones, lands within 25 percent of the measurement, so the change between the two sessions carries the miss. Not explained is everything else.
+The reasons were written after the session and before this page. Each names what carries a miss and none names a cause. Under 1 us means the prediction and the measurement both lie under 1 us, fewer than ten steps of the clock. Session means that the forecast's own rule, fed with the medians of this session's probe build in place of the published ones, lands within 25 percent of the measurement, so the change between the two sessions carries the miss. Not explained is everything else. A miss takes the first of these that fits, in this order.
 
 {chr(10).join(question_rows)}
 
@@ -426,7 +437,7 @@ In the plain call the copy to the host goes to pageable memory and returns only 
 
 {chr(10).join(copy_rows)}
 
-The sum of the two steps lands within 25 percent of the published copy to the host step in {sum(not e['miss'] for e in sums)} of {len(sums)} conditions and sizes, and the wait alone in {sum(not e['miss'] for e in waits)} of {len(waits)}. The copy alone misses in {len(copy_misses)} of {len(copies)}, each time with the prediction over the measurement. The forecast took the copy from the probe session's download interval on the device clock, which runs from the event after the last kernel to the event after the copy. In this session the host step of the copy after the wait is shorter than the probe build's download interval in {len(under_probe)} of {len(cells)} conditions and sizes, and shorter than the wait build's own interval in all {len(copy_back)}, so the device interval the forecast used and the host step it predicted do not time the same span. The protocol notes that the wait build's interval also holds the host's wake from the wait. The page names no cause for the rest of the gap.
+The sum of the two steps lands within 25 percent of its prediction, the published copy to the host step, in {sum(not e['miss'] for e in sums)} of {len(sums)} conditions and sizes, and the wait alone within 25 percent of its own prediction in {sum(not e['miss'] for e in waits)} of {len(waits)}. The copy alone misses in {len(copy_misses)} of {len(copies)}, each time with the prediction over the measurement. The forecast took the copy from the probe session's download interval on the device clock, which runs from the event after the last kernel to the event after the copy. In this session the host step of the copy after the wait is shorter than the probe build's download interval in {len(under_probe)} of {len(cells)} conditions and sizes, and shorter than the wait build's own interval in all {len(copy_back)}, so the device interval the forecast used and the host step it predicted do not time the same span. The protocol notes that the wait build's interval also holds the host's wake from the wait. The page names no cause for the rest of the gap.
 
 ## The reuse context
 
@@ -434,7 +445,7 @@ The protocol counts the allocation share as avoided as measured when the context
 
 {chr(10).join(context_rows)}
 
-The forecast predicted the context call as the published probe call less the published medians of the steps a context call does not take: the stream, the events, the device buffers and the drain in cleanup. Every context call came in more than 25 percent under that. In all {len(context)} conditions and sizes the context call saves more than this session's probe build spends in those steps, by {min(beyond.values()) * 1000:.1f} to {max(beyond.values()) * 1000:.1f} us, and the drop in the copy to the host step accounts for {min(copy_part.values()):.0%} to {max(copy_part.values()):.0%} of that excess. At 32 and 256 the context call's copy to the host lands within 25 percent of the wait build's copy alone in {len(near_copy)} of {len(smaller)} conditions and sizes, so in those the context's copy step holds about what the copy alone takes, without the wait the plain step holds. The {len(far_copy)} that do not are {', '.join(f'{label(c)} at {c[3]}' for c in far_copy)}. Why the plain call's copy step holds that wait and the context's does not is not explained. There is no profiler trace, and the page claims nothing about what the driver does inside any call.
+The forecast predicted the context call as the published probe call less the published medians of the steps a context call does not take: the stream, the events, the device buffers and the drain in cleanup. Every context call missed, with the prediction more than 25 percent over the measurement. In all {len(context)} conditions and sizes the context call saves more than this session's probe build spends in those steps, by {min(beyond.values()) * 1000:.1f} to {max(beyond.values()) * 1000:.1f} us, and the drop in the copy to the host step accounts for {min(copy_part.values()):.0%} to {max(copy_part.values()):.0%} of that excess. The context call's copy to the host step is shorter than the probe build's in all {len(context)}. It lands within 25 percent of the wait build's copy alone in {len(near_copy)} of the {len(smaller)} conditions and sizes at 32 and 256 and in {sum(c in near for c in largest) or 'none'} of the {len(largest)} at 1024. The {len(far_copy)} at 32 and 256 that do not are all histograms of one bin, {far_text}. At 1024 the context's copy step takes {min(context[c]['context_copy'] for c in largest) * 1000:.1f} to {max(context[c]['context_copy'] for c in largest) * 1000:.1f} us against {min(context[c]['wait_copy'] for c in largest) * 1000:.1f} to {max(context[c]['wait_copy'] for c in largest) * 1000:.1f} us for the copy alone. Why the context's copy step is shorter than the probe build's, and why it matches the copy alone in some conditions and sizes and not in others, is not explained. There is no profiler trace, and the page claims nothing about what the driver does inside any call.
 
 Each step the context call shares with the plain call was predicted as the published median of that step. The table gives each step's range over the {len(context)} conditions and sizes, and the check table gives each one.
 
@@ -450,7 +461,7 @@ The wait and context builds read the clock after the finite check, so check inpu
 
 ## Limits
 
-This is one session on one RTX 4090 in one Windows desktop, under the Windows display driver model with the desktop on the card, clocks not locked, and hardware accelerated GPU scheduling on, at the desktop load given above. Each build has 20 warm samples of each condition and size. There is no profiler trace and no hardware counter reading, because the counter permission is not granted on this computer and the project does not change that setting. The host clock moves in steps of {CLOCK_STEP_NS} ns, so a step shorter than that can read as zero. The wait build makes one more CUDA call than the others, so its complete call answers nothing here. The reasons for the misses were written after the session, and they say what carries a miss, never why. The published probe session, its page and the forecast file stay as they are.
+This is one session on one RTX 4090 in one Windows desktop, under the Windows display driver model with the desktop on the card, clocks not locked, and hardware accelerated GPU scheduling {scheduling['reading']}, at the desktop load given above. Each build has 20 warm samples of each condition and size. There is no profiler trace and no hardware counter reading, because the counter permission is not granted on this computer and the project does not change that setting. The host clock moves in steps of {CLOCK_STEP_NS} ns, so a step shorter than that can read as zero. The wait build makes one more CUDA call than the others, so its complete call answers nothing here. The reasons for the misses were written after the session, and they say what carries a miss, never why. The published probe session, its page and the forecast file stay as they are.
 
 ## Reproduce
 
