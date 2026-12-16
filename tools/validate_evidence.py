@@ -6,6 +6,7 @@ import importlib.util
 import json
 import math
 from pathlib import Path
+import re
 
 root = Path(__file__).resolve().parents[1] / 'docs' / 'evidence'
 receipt = json.loads((root / 'execution.json').read_text(encoding='utf-8'))
@@ -384,7 +385,11 @@ if (split_receipt['status'] != 'passed' or split_receipt['source_unchanged'] is 
 if not (split_receipt['forecast_commit'] == split_receipt['protocol_commit']
         and datetime.fromisoformat(split_receipt['protocol_committed_utc']) < datetime.fromisoformat(split_receipt['started_utc'])):
     raise ValueError('The split protocol and forecast were not committed before the session started')
-if not (split_receipt['driver_version'] and split_receipt['gpu_scheduling']['reading'] in ('on', 'off', 'not set')):
+# The driver must read as a version number, not as a failed nvidia-smi call, and the scheduling
+# reading must be the meaning tools/run_cuda_split.py gives its registry value.
+split_scheduling = split_receipt['gpu_scheduling']
+if not (re.fullmatch(r'\d+\.\d+', split_receipt['driver_version'])
+        and split_scheduling.get('reading') == {2: 'on', 1: 'off', None: 'not set'}.get(split_scheduling.get('registry_value'))):
     raise ValueError('The split receipt does not record the driver and the GPU scheduling setting')
 split_link = split_protocol['pcie_link']
 if split_receipt['pcie_link'] != {'generation': split_link['generation'], 'width': split_link['width']}:
@@ -404,9 +409,7 @@ split_hosts = {(r['block'], r['workload'], r['side'], r['distribution'], r['back
 if split_sums.keys() != split_hosts.keys() or any(abs(split_hosts[c] - ns / 1e6) > 0.01 for c, ns in split_sums.items()):
     raise ValueError('The steps of a split probe call do not add up to its host_total_ms')
 # Raises unless every block of each probe build printed one valid line of each calibration.
-if len(run_cuda_probe.calibration(split_receipt, CUDA_SPLIT_STEPPED)) != sum(
-        split_protocol['blocks'].count(b) for b in CUDA_SPLIT_STEPPED):
-    raise ValueError('A split probe block printed no calibration')
+run_cuda_probe.calibration(split_receipt, CUDA_SPLIT_STEPPED)
 split_readings = split_receipt['pcie_link_readings']
 split_marked = [r['block'] for r in split_readings if r['phase'] == 'during' and r['block'] is not None]
 if any(r['phase'] not in probe_phases for r in split_readings) or not (

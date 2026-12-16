@@ -154,7 +154,10 @@ def trained_down(receipt):
     (late_commit, "not committed before the session started"),
     (other_forecast_commit, "not committed before the session started"),
     (lambda r: r.update(driver_version=""), "driver and the GPU scheduling setting"),
+    (lambda r: r.update(driver_version="nvidia-smi exit 1"), "driver and the GPU scheduling setting"),
     (lambda r: r.update(gpu_scheduling={"registry_value": 9, "reading": "unknown value"}),
+     "driver and the GPU scheduling setting"),
+    (lambda r: r.update(gpu_scheduling={"registry_value": 1, "reading": "on"}),
      "driver and the GPU scheduling setting"),
     (lambda r: r.update(pcie_link={"generation": 3, "width": 16}), "names another link"),
     (lost_calibration("probe"), "probe point ns"),
@@ -194,6 +197,16 @@ def test_a_changed_call_fails(tmp_path):
     path = root / CALLS
     data = path.read_bytes()
     path.write_bytes(data[:-3] + (b"9" if data[-3:-2] != b"9" else b"8") + data[-2:])
+    assert "Retained evidence changed: cuda-split-calls.csv" in failure(root)
+
+
+def test_a_changed_call_fails_against_the_pinned_hash_with_the_receipt_rewritten(tmp_path):
+    root = copy(tmp_path)
+    path = root / CALLS
+    data = path.read_bytes()
+    changed = data[:-3] + (b"9" if data[-3:-2] != b"9" else b"8") + data[-2:]
+    path.write_bytes(changed)
+    change_receipt(root, lambda r: r.update(calls_sha256=hashlib.sha256(changed).hexdigest()))
     assert "Retained evidence changed: cuda-split-calls.csv" in failure(root)
 
 
