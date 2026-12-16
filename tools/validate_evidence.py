@@ -346,3 +346,83 @@ for sentence in report_cuda_gen4.readme_sentences(forecast_data, report_cuda_gen
         raise ValueError(f'The README does not say what the generation 4 forecast page shows: {sentence}')
 print('108 forecasts beside the generation 4 medians and the fixed cost probe: the page, the check table, the figure, '
       'the page citations and the README sentences passed')
+
+# The split probe under docs/cuda-split-protocol.json: sixteen blocks of the call build and of three
+# probe builds, the probe build of the session above, the wait build and the context build, every
+# call of all four, every step of each probe call, and the receipt with its link readings. The
+# forecast came in the same commit as the protocol, so the receipt must show that commit made
+# before the session started, and the forecast file must still be the one the session ran against.
+# The hashes of both CSV files and of the receipt are pinned here, the receipt with LF line ends
+# as git keeps it.
+CUDA_SPLIT_SHA256 = {'cuda-split-calls.csv': '90c3eb3034afe762a1f8ab795a6d1ae993de45c56cb8c970a59612a81c8b9ade',
+                     'cuda-split-steps.csv': 'b6caf8d8df68d2a65f64a6e49bad8fe77f37e39cb0079b539dc821d830d60f25',
+                     'cuda-split-execution.json': '5f16190bf1e93b01244ce552d3d93a233f6a531a3d7834ea19a2fafec66b8621'}
+CUDA_SPLIT_STEPPED = ('probe', 'wait', 'context')
+split_files = {name: (root / name).read_bytes() for name in CUDA_SPLIT_SHA256}
+split_files['cuda-split-execution.json'] = split_files['cuda-split-execution.json'].replace(b'\r\n', b'\n')
+if hashlib.sha256(split_files['cuda-split-execution.json']).hexdigest() != CUDA_SPLIT_SHA256['cuda-split-execution.json']:
+    raise ValueError('Retained evidence changed: cuda-split-execution.json')
+split_receipt = json.loads(split_files['cuda-split-execution.json'].decode('utf-8'))
+for name, key in (('cuda-split-calls.csv', 'calls_sha256'), ('cuda-split-steps.csv', 'steps_sha256')):
+    if not (hashlib.sha256(split_files[name]).hexdigest() == split_receipt[key] == CUDA_SPLIT_SHA256[name]):
+        raise ValueError(f'Retained evidence changed: {name}')
+split_protocol_path = root.parent / 'cuda-split-protocol.json'
+if hashlib.sha256(split_protocol_path.read_bytes()).hexdigest() != split_receipt['protocol_sha256']:
+    raise ValueError('The split protocol changed after its run')
+if hashlib.sha256((root / 'cuda-split-forecast.json').read_bytes()).hexdigest() != split_receipt['forecast_sha256']:
+    raise ValueError('The split forecast changed after its run')
+split_protocol = json.loads(split_protocol_path.read_text(encoding='utf-8'))
+split_blocks = split_receipt['blocks']
+if (split_receipt['status'] != 'passed' or split_receipt['source_unchanged'] is not True
+        or split_receipt['desktop_load_confirmed'] is not True
+        or 'no work to do' not in split_receipt['build_dry_run']
+        or [b['index'] for b in split_blocks] != list(range(len(split_protocol['blocks'])))
+        or [b['build'] for b in split_blocks] != split_protocol['blocks']
+        or any(type(b['exit_code']) is not int or b['exit_code'] != 0 for b in split_blocks)
+        or list(split_receipt['binary_sha256']) != run_cuda_probe.builds_of(split_protocol)):
+    raise ValueError('The split session did not pass')
+if not (split_receipt['forecast_commit'] == split_receipt['protocol_commit']
+        and datetime.fromisoformat(split_receipt['protocol_committed_utc']) < datetime.fromisoformat(split_receipt['started_utc'])):
+    raise ValueError('The split protocol and forecast were not committed before the session started')
+if not (split_receipt['driver_version'] and split_receipt['gpu_scheduling']['reading'] in ('on', 'off', 'not set')):
+    raise ValueError('The split receipt does not record the driver and the GPU scheduling setting')
+split_link = split_protocol['pcie_link']
+if split_receipt['pcie_link'] != {'generation': split_link['generation'], 'width': split_link['width']}:
+    raise ValueError('The split receipt names another link than its protocol')
+split_calls = list(csv.DictReader(split_files['cuda-split-calls.csv'].decode('utf-8').splitlines()))
+split_steps = list(csv.DictReader(split_files['cuda-split-steps.csv'].decode('utf-8').splitlines()))
+run_cuda_probe.validate_session(split_calls, split_steps, split_protocol)
+# In every probe build the steps of a call end at the point the call's own timing ends, under the
+# same 0.01 ms line as the session above. This session has no call over it, so here a call over
+# the line means a changed file.
+split_sums = {}
+for row in split_steps:
+    call = (row['block'], row['workload'], row['side'], row['distribution'], row['backend'], row['iteration'])
+    split_sums[call] = split_sums.get(call, 0) + int(row['ns'])
+split_hosts = {(r['block'], r['workload'], r['side'], r['distribution'], r['backend'], r['iteration']): float(r['host_total_ms'])
+               for r in split_calls if r['build'] in CUDA_SPLIT_STEPPED and r['backend'] != 'cpu_optimized_2'}
+if split_sums.keys() != split_hosts.keys() or any(abs(split_hosts[c] - ns / 1e6) > 0.01 for c, ns in split_sums.items()):
+    raise ValueError('The steps of a split probe call do not add up to its host_total_ms')
+# Raises unless every block of each probe build printed one valid line of each calibration.
+if len(run_cuda_probe.calibration(split_receipt, CUDA_SPLIT_STEPPED)) != sum(
+        split_protocol['blocks'].count(b) for b in CUDA_SPLIT_STEPPED):
+    raise ValueError('A split probe block printed no calibration')
+split_readings = split_receipt['pcie_link_readings']
+split_marked = [r['block'] for r in split_readings if r['phase'] == 'during' and r['block'] is not None]
+if any(r['phase'] not in probe_phases for r in split_readings) or not (
+        split_readings and split_readings[0]['phase'] == 'before' and split_readings[-1]['phase'] == 'after'
+        and all(probe_phases.index(a['phase']) <= probe_phases.index(b['phase'])
+                for a, b in zip(split_readings, split_readings[1:]))
+        and all(r['block'] is None for r in split_readings if r['phase'] != 'during')
+        and split_marked == sorted(split_marked)
+        and all(type(b) is int and 0 <= b < len(split_blocks) for b in split_marked)):
+    raise ValueError('The split link readings do not cover the session from before to after in block order')
+split_problem = (report_pinned.link_problem(split_readings, split_link['generation'], split_link['width'])
+                 or run_cuda_gen4.watch_problem(split_receipt.get('pcie_link_watch_errors', []), split_readings,
+                                                split_receipt.get('pcie_link_unread', []),
+                                                split_link['generation'], split_link['width']))
+if split_problem:
+    raise ValueError(split_problem)
+print(f'{len(split_blocks)} split probe blocks with {len(split_calls)} calls and {len(split_steps)} steps, the step sums, '
+      f'the calibration of every probe block, the receipt and its {len(split_readings)} link readings, the protocol '
+      'and forecast commit before the session, and the unchanged protocol and forecast passed')
