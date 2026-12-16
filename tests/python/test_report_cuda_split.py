@@ -4,6 +4,7 @@ import csv
 import importlib.util
 import json
 from pathlib import Path
+import re
 import shutil
 import statistics
 
@@ -97,3 +98,36 @@ def test_an_unpassed_session_is_refused(tmp_path):
     path.write_text(json.dumps(receipt), encoding="utf-8")
     with pytest.raises(SystemExit, match="did not pass"):
         report.load(root)
+
+
+figure = load("render_split_figure", ROOT / "tools" / "render_split_figure.py")
+
+
+def test_figure_draws_only_obscur_values_and_outlined_text():
+    record = json.loads((ROOT / report.FIGURE_RECORD).read_text(encoding="utf-8"))
+    tokens = json.loads((ROOT / "docs" / "figure-tokens-obscur.json").read_text(encoding="utf-8"))["Obscur"]
+    allowed = {tokens[role].lower() for role in record["palette_roles"]}
+    for name in figure.FILES:
+        if not name.endswith(".svg"):
+            continue
+        svg = (ROOT / name).read_text(encoding="utf-8")
+        assert "<text" not in svg
+        colors = {c.lower() for c in re.findall(r"#[0-9a-fA-F]{6}\b", svg)}
+        assert colors and colors <= allowed, colors - allowed
+    assert record["points"] == figure.points()
+    figure.check_outputs()
+
+
+def test_figure_shows_the_page_values():
+    numbers = report.analyse(report.load())
+    data = figure.points()
+    assert [(p["workload"], p["distribution"], p["backend"]) for p in data["copy_back"]] == list(report.cost_model.CONDITIONS)
+    for p in data["copy_back"]:
+        cell = (p["workload"], p["distribution"], p["backend"], 32)
+        assert p["wait_ms"] == round(numbers["copy_back"][cell]["wait"], 9)
+        assert p["copy_ms"] == round(numbers["copy_back"][cell]["copy"], 9)
+    for p in data["context"]:
+        cell = (p["workload"], p["distribution"], p["backend"], 32)
+        assert p["context_call_ms"] == round(numbers["context"][cell]["context"], 9)
+        assert p["probe_call_ms"] == round(numbers["context"][cell]["probe"], 9)
+        assert p["predicted_call_ms"] == round(report.find(numbers, "context", cell, "complete call")["predicted"], 9)

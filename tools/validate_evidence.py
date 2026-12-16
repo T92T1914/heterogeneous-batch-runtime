@@ -443,4 +443,8 @@ if (root / 'cuda-split-forecast-check.csv').read_text(encoding='utf-8') != split
 for value in (split_receipt['source'], split_receipt['protocol_commit']):
     if value not in split_page:
         raise ValueError(f'The split results page does not cite {value}')
-print('192 split predictions beside their measurements: the page, the check table and the page citations passed')
+spec = importlib.util.spec_from_file_location('render_split_figure', Path(__file__).resolve().parent / 'render_split_figure.py')
+render_split_figure = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(render_split_figure)
+render_split_figure.check_outputs(root.parents[1])
+print('192 split predictions beside their measurements: the page, the check table, the page citations and the figure passed')

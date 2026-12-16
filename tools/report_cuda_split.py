@@ -45,6 +45,9 @@ import run_cuda_probe  # noqa: E402
 
 PAGE = "docs/cuda-split-results.md"
 TABLE = "docs/evidence/cuda-split-forecast-check.csv"
+# tools/render_split_figure.py draws the figure from analyse() and records its layouts here.
+FIGURE_RECORD = "docs/cuda-split-steps-figure.json"
+FIGURE = "cuda-split-steps-obscur"
 MISS = forecast_cuda_split.MISS
 UNDER_MS = 0.001
 CLOCK_STEP_NS = 100
@@ -266,8 +269,9 @@ def label(cell):
     return f"{cost_model.LABELS[cell[:3]]}"
 
 
-def report(data, numbers):
+def report(data, numbers, figure):
     """The results page. Every sentence that names a result is checked here."""
+    narrow, wide = figure["layouts"][FIGURE + "-narrow"], figure["layouts"][FIGURE]
     receipt, protocol = data["receipt"], data["protocol"]
     entries, cells = numbers["entries"], numbers["cells"]
     tally = counts(numbers)
@@ -415,6 +419,11 @@ This page answers the three questions of the [split probe protocol](cuda-split-p
 
 At 32 by 32 the copy back step is mostly the wait for the kernels, {min(copy_back[c]['wait'] for c in small) * 1000:.1f} to {max(copy_back[c]['wait'] for c in small) * 1000:.1f} us of it, while the copy that follows takes {min(copy_back[c]['copy'] for c in small) * 1000:.1f} to {max(copy_back[c]['copy'] for c in small) * 1000:.1f} us. Through the reuse context the histogram calls at 32 by 32 take {min(context[c]['context'] for c in context if c[3] == 32) * 1000:.1f} to {max(context[c]['context'] for c in context if c[3] == 32) * 1000:.1f} us, against {min(context[c]['probe'] for c in context if c[3] == 32) * 1000:.1f} to {max(context[c]['probe'] for c in context if c[3] == 32) * 1000:.1f} us for the same calls without the context in the probe build, and beyond the steps a context call does not take, most of what it saves is in the copy to the host. The range check takes {min(share_values):.1%} to {max(share_values):.1%} of check input for masked reduce at every size. Of the {len(entries)} predictions, {misses} missed, {zero_misses} of them because the measured median is zero, and {context_misses} of the misses are in the context build, whose forecast expected it to save the steps it does not take and nothing more.
 
+<picture>
+  <source media="(max-width: 680px)" srcset="{FIGURE}-narrow.png" width="{narrow['width']}" height="{narrow['height']}">
+  <img src="{FIGURE}.png" alt="Two bar charts at 32 by 32 on one scale in microseconds. The first splits the copy back step of each of the six conditions into the wait for the kernels, a filled bar, and the copy to the host that follows, an open bar. The second sets each histogram condition's probe build call, an open bar, beside its forecast, a dashed bar, and its call through the reuse context, a filled bar. The tables below hold every value." width="900">
+</picture>
+
 ## How the session ran
 
 The protocol and the forecast were committed together at `{receipt['protocol_commit']}`, {lead_hours:.0f} hours before the session started at {started:%H:%M:%S} UTC from source `{receipt['source']}`. Sixteen blocks ran in the order {blocks}. Each block is one process that runs the {protocol['run_rows']} rows of the September protocol, so each build has 20 warm samples of every condition and size, and iteration 0 is left out as on every earlier page. The four builds are the complete call with no probe point, the probe build of the [fixed cost probe](cuda-probe-protocol.json), a wait build that calls `cudaEventSynchronize` on the event after the last kernel and reads the clock before the copy to the host, and a context build that sends every CUDA histogram call through one `CudaHistogramContext` for each backend, side and distribution. The wait and context builds also read the clock after the finite check of masked reduce. All sixteen blocks exited 0 and the session passed.
@@ -483,7 +492,8 @@ def check_owner_medians(data):
 def outputs(root=ROOT):
     data = load(root)
     numbers = analyse(data)
-    return report(data, numbers), check_table(numbers)
+    figure = json.loads((root / FIGURE_RECORD).read_text(encoding="utf-8"))
+    return report(data, numbers, figure), check_table(numbers)
 
 
 def main(argv=None):
