@@ -172,7 +172,7 @@ context,context,tile_histogram,single_bin,cuda_shared,32,cudaEventElapsedTime,0.
 context,context,tile_histogram,single_bin,cuda_shared,32,return and release result,0.000850000,0.000200000,+3.2500,yes,under 1 us,0.000800000
 context,context,tile_histogram,single_bin,cuda_shared,32,complete call,0.243450000,0.058450000,+3.1651,yes,not explained,0.221550000
 context,context,tile_histogram,single_bin,cuda_shared,256,check input,0.000200000,0.000000000,,yes,under 1 us,0.000300000
-context,context,tile_histogram,single_bin,cuda_shared,256,allocate host result,0.001500000,0.001200000,+0.2500,yes,not explained,0.001700000
+context,context,tile_histogram,single_bin,cuda_shared,256,allocate host result,0.001500000,0.001200000,+0.2500,no,,0.001700000
 context,context,tile_histogram,single_bin,cuda_shared,256,cudaEventRecord,0.020850000,0.013850000,+0.5054,yes,not explained,0.026250000
 context,context,tile_histogram,single_bin,cuda_shared,256,cudaMemcpyAsync to device,0.008600000,0.006050000,+0.4215,yes,not explained,0.009750000
 context,context,tile_histogram,single_bin,cuda_shared,256,kernel launch,0.007800000,0.004350000,+0.7931,yes,not explained,0.009200000

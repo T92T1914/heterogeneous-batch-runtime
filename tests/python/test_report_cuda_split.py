@@ -1,6 +1,7 @@
 """tools/report_cuda_split.py against the retained split session: the page and the check table, the
 reason rule for every miss, and refusal of changed inputs."""
 import csv
+from fractions import Fraction
 import importlib.util
 import json
 from pathlib import Path
@@ -42,11 +43,13 @@ def test_every_prediction_is_in_the_check_table_once():
 
 
 def test_every_miss_carries_the_reason_its_rule_gives():
+    # The table's decimals read as exact fractions, so a row exactly on the 25 percent line is within it.
+    line, under_line = Fraction(1, 4), Fraction(1, 1000)
     for row in rows():
-        predicted, measured, rule = (float(row[k]) for k in ("predicted_ms", "measured_ms", "session_rule_ms"))
-        within = measured > 0 and abs(predicted / measured - 1) <= report.MISS
-        under = predicted < report.UNDER_MS and measured < report.UNDER_MS
-        session = measured > 0 and abs(rule / measured - 1) <= report.MISS
+        predicted, measured, rule = (Fraction(row[k]) for k in ("predicted_ms", "measured_ms", "session_rule_ms"))
+        within = measured > 0 and abs(predicted / measured - 1) <= line
+        under = predicted < under_line and measured < under_line
+        session = measured > 0 and abs(rule / measured - 1) <= line
         assert row["miss"] == ("no" if within else "yes")
         if within:
             assert row["reason"] == ""
@@ -56,6 +59,21 @@ def test_every_miss_carries_the_reason_its_rule_gives():
             assert row["reason"] == "session"
         else:
             assert row["reason"] == "not explained"
+
+
+def test_a_prediction_exactly_on_the_25_percent_line_is_within_it():
+    # 0.0015 over 0.0012 is exactly 1.25, which binary floating point reads as a little more.
+    assert 0.0015 / 0.0012 - 1 > report.MISS
+    assert report.within(Fraction("0.0015"), Fraction("0.0012"))
+    assert report.within(Fraction("0.0009"), Fraction("0.0012"))
+    assert not report.within(Fraction("0.001500001"), Fraction("0.0012"))
+    assert not report.within(Fraction("0.000899999"), Fraction("0.0012"))
+    assert not report.within(Fraction("0.0015"), Fraction(0))
+    row = [r for r in rows() if (r["build"], r["distribution"], r["backend"], r["side"], r["measure"]) ==
+           ("context", "single_bin", "cuda_shared", "256", "allocate host result")]
+    assert len(row) == 1
+    assert (row[0]["predicted_ms"], row[0]["measured_ms"], row[0]["error"]) == ("0.001500000", "0.001200000", "+0.2500")
+    assert (row[0]["miss"], row[0]["reason"]) == ("no", "")
 
 
 def test_the_session_rule_reads_this_sessions_probe_build():

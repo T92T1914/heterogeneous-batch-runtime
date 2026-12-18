@@ -23,6 +23,10 @@ not explained: anything else.
 
 A miss takes the first of these that fits, in this order.
 
+Every comparison with the 25 percent line and the 1 us line is made in exact fractions of the
+decimals the files hold, so a value that lies exactly on a line is not moved off it by binary
+rounding. The page and the check table show the same values as floating point numbers.
+
 Run with --write to write the page and the check table, with --check to check both, and with no
 argument to print the answers. Nothing here measures anything.
 """
@@ -30,6 +34,7 @@ import argparse
 import csv
 from collections import Counter, defaultdict
 import datetime
+from fractions import Fraction
 import hashlib
 import json
 from pathlib import Path
@@ -50,6 +55,9 @@ FIGURE_RECORD = "docs/cuda-split-steps-figure.json"
 FIGURE = "cuda-split-steps-obscur"
 MISS = forecast_cuda_split.MISS
 UNDER_MS = 0.001
+# The same lines as exact fractions, for every comparison that decides a miss or a reason.
+MISS_EXACT = Fraction(str(MISS))
+UNDER_MS_EXACT = Fraction(str(UNDER_MS))
 CLOCK_STEP_NS = 100
 STEPPED = ("probe", "wait", "context")
 COPY = "cudaMemcpyAsync to host"
@@ -77,6 +85,11 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def within(value, measured):
+    """True when value lies within 25 percent of measured either way. Both are exact fractions."""
+    return measured > 0 and abs(value / measured - 1) <= MISS_EXACT
+
+
 def load(root=ROOT):
     evidence = root / "docs" / "evidence"
     receipt_bytes = (evidence / "cuda-split-execution.json").read_bytes().replace(b"\r\n", b"\n")
@@ -97,8 +110,10 @@ def load(root=ROOT):
         run_cuda_probe.validate_session(calls, steps, protocol)
     except ValueError as error:
         raise SystemExit(f"the split session is not the protocol's output: {error}")
+    # The forecast once more with every number as the exact decimal the file holds.
+    exact = json.loads(forecast_bytes, parse_float=Fraction)
     return {"receipt": receipt, "protocol": protocol, "forecast": json.loads(forecast_bytes), "calls": calls,
-            "steps": steps}
+            "steps": steps, "predicted_exact": [p.get("predicted_ms") for p in exact["predictions"]]}
 
 
 def cell_key(row):
@@ -119,14 +134,19 @@ def analyse(data):
     cells = [(*condition, side) for condition in cost_model.CONDITIONS for side in cost_model.SIDES]
     builds = {str(i): b for i, b in enumerate(protocol["blocks"])}
     totals, downloads = defaultdict(list), defaultdict(list)
+    totals_exact, downloads_exact = defaultdict(list), defaultdict(list)
     for row in data["calls"]:
         if row["backend"] != "cpu_optimized_2" and int(row["iteration"]) > 0:
             totals[(row["build"], cell_key(row))].append(float(row["host_total_ms"]))
             downloads[(row["build"], cell_key(row))].append(float(row["download_ms"]))
+            totals_exact[(row["build"], cell_key(row))].append(Fraction(row["host_total_ms"]))
+            downloads_exact[(row["build"], cell_key(row))].append(Fraction(row["download_ms"]))
     require(all(len(totals[(b, c)]) == 20 for b in run_cuda_probe.builds_of(protocol) for c in cells),
             "expected 20 warm calls of each build for every condition and size")
     calls = {key: statistics.median(values) for key, values in totals.items()}
     download = {key: statistics.median(values) for key, values in downloads.items()}
+    calls_exact = {key: statistics.median(values) for key, values in totals_exact.items()}
+    download_exact = {key: statistics.median(values) for key, values in downloads_exact.items()}
 
     # Each probe call's named steps, a name met more than once counting once with all its times.
     per_call = defaultdict(lambda: defaultdict(int))
@@ -140,51 +160,66 @@ def analyse(data):
             "expected 20 warm probe calls of each probe build for every condition and size")
     known = {b: {s for steps in protocol["steps"][b].values() for s in steps} for b in STEPPED}
 
+    def step_exact(build, cell, *names):
+        """The median over the warm calls of the sum of the named steps, in milliseconds, as a fraction."""
+        require(all(n in known[build] for n in names), f"the {build} build has no step {names}")
+        sums = [sum(named.get(n, 0) for n in names) for named in samples[(build, cell)]]
+        return statistics.median([Fraction(n) for n in sums]) / 10 ** 6
+
     def step(build, cell, *names):
         """The median over the warm calls of the sum of the named steps, in milliseconds."""
-        require(all(n in known[build] for n in names), f"the {build} build has no step {names}")
-        return statistics.median(sum(named.get(n, 0) for n in names) for named in samples[(build, cell)]) / 1e6
+        return float(step_exact(build, cell, *names))
 
     def probe(cell, *names):
         return step("probe", cell, *names)
 
-    def measured(entry, cell):
-        if entry["measure"] == "complete call":
-            return calls[(entry["build"], cell)]
-        return step(entry["build"], cell, *MEASURES.get(entry["measure"], (entry["measure"],)))
+    def rules(step, calls, download):
+        """The measurement and the session rule for each entry, read through one step function."""
+        def probe(cell, *names):
+            return step("probe", cell, *names)
 
-    def session_rule(entry, cell):
-        """The forecast's rule for this entry, fed with this session's probe build medians."""
-        measure, build = entry["measure"], entry["build"]
-        if build == "wait" and measure == WAIT:
-            return probe(cell, COPY) - download[("probe", cell)]
-        if build == "wait" and measure == COPY:
-            return download[("probe", cell)]
-        if build == "wait" and measure == SUM:
-            return probe(cell, COPY)
-        if measure in CHECK_MEASURES:
-            finite = probe(("stencil3x3", "uniform", "cuda_baseline", cell[3]), "check input")
-            whole = probe(cell, "check input")
-            return {"check finite": finite, "check input, the range check alone": whole - finite,
-                    "check finite and check input": whole}[measure]
-        if measure == "complete call":
-            return calls[("probe", cell)] - sum(probe(cell, n) for n in forecast_cuda_split.CONTEXT_DROPPED)
-        return probe(cell, measure)
+        def measured(entry, cell):
+            if entry["measure"] == "complete call":
+                return calls[(entry["build"], cell)]
+            return step(entry["build"], cell, *MEASURES.get(entry["measure"], (entry["measure"],)))
+
+        def session_rule(entry, cell):
+            """The forecast's rule for this entry, fed with this session's probe build medians."""
+            measure, build = entry["measure"], entry["build"]
+            if build == "wait" and measure == WAIT:
+                return probe(cell, COPY) - download[("probe", cell)]
+            if build == "wait" and measure == COPY:
+                return download[("probe", cell)]
+            if build == "wait" and measure == SUM:
+                return probe(cell, COPY)
+            if measure in CHECK_MEASURES:
+                finite = probe(("stencil3x3", "uniform", "cuda_baseline", cell[3]), "check input")
+                whole = probe(cell, "check input")
+                return {"check finite": finite, "check input, the range check alone": whole - finite,
+                        "check finite and check input": whole}[measure]
+            if measure == "complete call":
+                return calls[("probe", cell)] - sum(probe(cell, n) for n in forecast_cuda_split.CONTEXT_DROPPED)
+            return probe(cell, measure)
+        return measured, session_rule
+
+    measured, session_rule = rules(step, calls, download)
+    measured_exact, session_rule_exact = rules(step_exact, calls_exact, download_exact)
 
     entries = []
-    for prediction in data["forecast"]["predictions"]:
+    for prediction, predicted_exact in zip(data["forecast"]["predictions"], data["predicted_exact"], strict=True):
         cell = (prediction["workload"], prediction["distribution"], prediction["backend"], prediction["side"])
         value, predicted, alternative = measured(prediction, cell), prediction.get("predicted_ms"), session_rule(prediction, cell)
+        value_exact = measured_exact(prediction, cell)
         entry = {"question": question(prediction), "build": prediction["build"], "cell": cell,
                  "measure": prediction["measure"], "predicted": predicted, "measured": value,
                  "session_rule": alternative, "error": None, "miss": None, "reason": ""}
         if predicted is not None:
             entry["error"] = predicted / value - 1 if value > 0 else None
-            entry["miss"] = value <= 0 or abs(entry["error"]) > MISS
+            entry["miss"] = not within(predicted_exact, value_exact)
             if entry["miss"]:
-                if predicted < UNDER_MS and value < UNDER_MS:
+                if predicted_exact < UNDER_MS_EXACT and value_exact < UNDER_MS_EXACT:
                     entry["reason"] = "under 1 us"
-                elif value > 0 and abs(alternative / value - 1) <= MISS:
+                elif within(session_rule_exact(prediction, cell), value_exact):
                     entry["reason"] = "session"
                 else:
                     entry["reason"] = "not explained"
@@ -201,7 +236,11 @@ def analyse(data):
                              "allocation": probe(cell, "cudaMalloc") + probe(cell, "cudaFree"),
                              "dropped": sum(probe(cell, n) for n in forecast_cuda_split.CONTEXT_DROPPED),
                              "probe_copy": probe(cell, COPY), "context_copy": step("context", cell, COPY),
-                             "wait_copy": step("wait", cell, COPY), "wait": step("wait", cell, WAIT)}
+                             "wait_copy": step("wait", cell, COPY), "wait": step("wait", cell, WAIT),
+                             "near_copy": within(step_exact("context", cell, COPY), step_exact("wait", cell, COPY)),
+                             "avoided": (calls_exact[("probe", cell)] - calls_exact[("context", cell)]
+                                         >= (1 - MISS_EXACT) * (step_exact("probe", cell, "cudaMalloc")
+                                                                + step_exact("probe", cell, "cudaFree")))}
     copy_back = {cell: {"wait": step("wait", cell, WAIT), "copy": step("wait", cell, COPY),
                         "device": download[("wait", cell)]} for cell in cells}
     check = {}
@@ -340,9 +379,9 @@ def report(data, numbers, figure):
         e = find(numbers, "context", cell, "complete call")
         saving = values["probe"] - values["context"]
         line = 0.75 * values["allocation"]
-        avoided.append(saving >= line)
+        avoided.append(values["avoided"])
         context_rows.append(f"| {label(cell)} | {cell[3]} | {us(e['predicted'])} | {us(values['context'])} | "
-                            f"{us(values['probe'])} | {us(saving)} | {us(line)} | {'yes' if saving >= line else 'no'} |")
+                            f"{us(values['probe'])} | {us(saving)} | {us(line)} | {'yes' if values['avoided'] else 'no'} |")
     require(all(avoided), "the allocation share is no longer avoided as measured in every histogram condition and size")
     beyond = {cell: (v["probe"] - v["context"]) - v["dropped"] for cell, v in context.items()}
     copy_part = {cell: (v["probe_copy"] - v["context_copy"]) / beyond[cell] for cell, v in context.items()}
@@ -351,7 +390,7 @@ def report(data, numbers, figure):
             "the copy to the host no longer carries most of the saving beyond the steps the context does not take")
     smaller = [c for c in context if c[3] < 1024]
     largest = [c for c in context if c[3] == 1024]
-    near = {c for c in context if abs(context[c]["context_copy"] / context[c]["wait_copy"] - 1) <= MISS}
+    near = {c for c in context if context[c]["near_copy"]}
     near_copy = [c for c in smaller if c in near]
     far_copy = [c for c in smaller if c not in near]
     require(far_copy, "every context copy at 32 and 256 lands near the wait build's copy, which the page does not say")

@@ -2,7 +2,7 @@
 
 This page answers the three questions of the [split probe protocol](cuda-split-protocol.json): what the copy back step of one complete CUDA call is made of, what the reuse context `CudaHistogramContext` saves, and which part of check input takes the time for masked reduce. Each answer comes from one session on December 16, 2026, set beside 192 predictions that were committed before its first sample. It follows the [fixed cost section](cuda-gen4-results.md#what-the-fixed-cost-is-made-of) of the generation 4 page, and its predictions start from that section's probe session.
 
-At 32 by 32 the copy back step is mostly the wait for the kernels, 160.3 to 181.8 us of it, while the copy that follows takes 9.9 to 16.6 us. Through the reuse context the histogram calls at 32 by 32 take 34.3 to 58.5 us, against 358.9 to 368.5 us for the same calls without the context in the probe build, and beyond the steps a context call does not take, most of what it saves is in the copy to the host. The range check takes 66.5% to 69.4% of check input for masked reduce at every size. Of the 192 predictions, 117 missed, 12 of them because the measured median is zero, and 103 of the misses are in the context build, whose forecast expected it to save the steps it does not take and nothing more.
+At 32 by 32 the copy back step is mostly the wait for the kernels, 160.3 to 181.8 us of it, while the copy that follows takes 9.9 to 16.6 us. Through the reuse context the histogram calls at 32 by 32 take 34.3 to 58.5 us, against 358.9 to 368.5 us for the same calls without the context in the probe build, and beyond the steps a context call does not take, most of what it saves is in the copy to the host. The range check takes 66.5% to 69.4% of check input for masked reduce at every size. Of the 192 predictions, 116 missed, 12 of them because the measured median is zero, and 102 of the misses are in the context build, whose forecast expected it to save the steps it does not take and nothing more.
 
 <picture>
   <source media="(max-width: 680px)" srcset="cuda-split-steps-obscur-narrow.png" width="960" height="3175">
@@ -25,9 +25,9 @@ The reasons were written after the session and before this page. Each names what
 | --- | ---: | ---: | ---: | ---: | ---: |
 | The copy back step | 54 | 40 | 0 | 4 | 10 |
 | Check input of masked reduce | 18 | 18 | 0 | 0 | 0 |
-| The reuse context | 120 | 17 | 40 | 4 | 59 |
+| The reuse context | 120 | 18 | 40 | 4 | 58 |
 
-75 predictions fell within 25 percent. Of the 117 misses, 40 are under 1 us, 8 are carried by the session and 69 are not explained.
+76 predictions fell within 25 percent. Of the 116 misses, 40 are under 1 us, 8 are carried by the session and 68 are not explained.
 
 ## The copy back step
 
@@ -82,7 +82,7 @@ Each step the context call shares with the plain call was predicted as the publi
 | Step | Measured, us | Predicted, us | Within 25% | Under 1 us | Session | Not explained |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | check input | 0.00 to 0.00 | 0.20 to 0.30 | 0 | 12 | 0 | 0 |
-| allocate host result | 0.20 to 11.85 | 0.40 to 10.40 | 4 | 4 | 0 | 4 |
+| allocate host result | 0.20 to 11.85 | 0.40 to 10.40 | 5 | 4 | 0 | 3 |
 | cudaEventRecord | 13.10 to 19.35 | 20.85 to 31.00 | 0 | 0 | 1 | 11 |
 | cudaMemcpyAsync to device | 3.40 to 42.70 | 6.50 to 44.60 | 4 | 0 | 0 | 8 |
 | kernel launch | 3.85 to 6.75 | 7.80 to 10.10 | 0 | 0 | 0 | 12 |
