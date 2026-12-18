@@ -447,4 +447,9 @@ spec = importlib.util.spec_from_file_location('render_split_figure', Path(__file
 render_split_figure = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(render_split_figure)
 render_split_figure.check_outputs(root.parents[1])
-print('192 split predictions beside their measurements: the page, the check table, the page citations and the figure passed')
+# The README cites the split page in two sentences, each made from the same values as the page.
+for sentence in report_cuda_split.readme_sentences(report_cuda_split.analyse(report_cuda_split.load(root.parents[1]))):
+    if sentence not in readme:
+        raise ValueError(f'The README does not say what the split page shows: {sentence}')
+print('192 split predictions beside their measurements: the page, the check table, the page citations, the figure '
+      'and the README sentences passed')

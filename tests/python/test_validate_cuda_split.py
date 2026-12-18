@@ -21,7 +21,7 @@ PROTOCOL = Path("docs") / "cuda-split-protocol.json"
 def copy(tmp_path):
     for folder in ("docs", "tools"):
         shutil.copytree(ROOT / folder, tmp_path / folder)
-    # The validator checks the README sentences that cite the generation 4 page.
+    # The validator checks the README sentences that cite the generation 4 page and the split page.
     shutil.copyfile(ROOT / "README.md", tmp_path / "README.md")
     # The split page reads the range check, its probe points, the benchmark mask and the probe builds.
     for name in ("include/hbr/detail/validation.hpp", "src/cuda.cu", "tools/cuda_benchmark.cpp", "CMakeLists.txt"):
@@ -89,6 +89,19 @@ def test_the_retained_session_passes(tmp_path):
     result = validate(copy(tmp_path))
     assert result.returncode == 0, result.stderr
     assert "16 split probe blocks with 2880 calls and 32616 steps" in result.stdout
+
+
+@pytest.mark.parametrize("old, new", [
+    ("116 of the session's 192 predictions", "115 of the session's 192 predictions"),
+    ("of waiting for the kernels and 9.9 to 16.6 us of copying", "of waiting for the kernels and 9.9 to 16.7 us of copying"),
+    ("took 66.5% to 69.4% of its input checks", "took most of its input checks"),
+])
+def test_a_readme_sentence_that_differs_from_the_split_page_fails(tmp_path, old, new):
+    root = copy(tmp_path)
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    assert readme.count(old) == 1
+    (root / "README.md").write_text(readme.replace(old, new), encoding="utf-8")
+    assert "The README does not say what the split page shows" in failure(root)
 
 
 def test_a_receipt_changed_without_its_pinned_hash_fails(tmp_path):
