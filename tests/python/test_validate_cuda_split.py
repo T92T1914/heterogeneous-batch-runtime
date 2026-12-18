@@ -92,7 +92,7 @@ def test_the_retained_session_passes(tmp_path):
 
 
 @pytest.mark.parametrize("old, new", [
-    ("116 of the session's 192 predictions", "115 of the session's 192 predictions"),
+    ("76 of the session's 192 predictions", "77 of the session's 192 predictions"),
     ("of waiting for the kernels and 9.9 to 16.6 us of copying", "of waiting for the kernels and 9.9 to 16.7 us of copying"),
     ("took 66.5% to 69.4% of its input checks", "took most of its input checks"),
 ])

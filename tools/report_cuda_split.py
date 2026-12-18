@@ -571,13 +571,13 @@ def readme_sentences(numbers):
     def us(values):
         return f"{min(values) * 1000:.1f} to {max(values) * 1000:.1f} us"
 
-    misses = sum(1 for e in entries if e["miss"])
+    within = sum(1 for e in entries if e["miss"] is False)
     return (f"A [later session that split that step](docs/cuda-split-results.md) found it held {us([copy_back[c]['wait'] for c in small])} "
             f"of waiting for the kernels and {us([copy_back[c]['copy'] for c in small])} of copying at 32 by 32, where the histogram "
             f"calls took {us([context[c]['context'] for c in contexts])} through the reuse context "
             f"`CudaHistogramContext` against {us([context[c]['probe'] for c in contexts])} without it in the probe build.",
             f"The host range check of masked reduce took {min(shares):.1%} to {max(shares):.1%} of its input checks at every "
-            f"size, and {misses} of the session's {len(entries)} predictions missed by more than 25%.")
+            f"size, and {within} of the session's {len(entries)} predictions fell within 25%.")
 
 
 def outputs(root=ROOT):
