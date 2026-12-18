@@ -76,6 +76,36 @@ def test_a_prediction_exactly_on_the_25_percent_line_is_within_it():
     assert (row[0]["miss"], row[0]["reason"]) == ("no", "")
 
 
+def range_check_sources(tmp_path):
+    for name in ("include/hbr/detail/validation.hpp", "src/cuda.cu", "tools/cuda_benchmark.cpp"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, tmp_path / name)
+    return tmp_path
+
+
+def test_the_range_check_paragraph_reads_the_current_source(tmp_path):
+    assert report.range_check_reading(range_check_sources(tmp_path))["header"] == "include/hbr/detail/validation.hpp"
+    page = (ROOT / report.PAGE).read_text(encoding="utf-8")
+    assert "699,050 of 1,048,576 elements" in page and "no code changed for this page" in page
+
+
+@pytest.mark.parametrize("name, old, new, message", [
+    ("src/cuda.cu", 'detail::reduction_range(values, mask); HBR_PROBE("check input");',
+     'detail::reduction_range(values, mask); detail::reduction_range(values, mask); HBR_PROBE("check input");',
+     "no longer bracket"),
+    ("include/hbr/detail/validation.hpp", "std::nextafter", "std::nexttoward", "no longer does what the page says"),
+    ("include/hbr/detail/validation.hpp", "if (mask[i])", "if (true)", "no longer does what the page says"),
+    ("tools/cuda_benchmark.cpp", "mask[i] = i%3 != 0;", "mask[i] = i%2 != 0;", "multiples of three"),
+])
+def test_a_changed_range_check_source_is_refused(tmp_path, name, old, new, message):
+    root = range_check_sources(tmp_path)
+    text = (root / name).read_text(encoding="utf-8")
+    assert old in text
+    (root / name).write_text(text.replace(old, new, 1), encoding="utf-8")
+    with pytest.raises(SystemExit, match=message):
+        report.range_check_reading(root)
+
+
 def test_the_session_rule_reads_this_sessions_probe_build():
     calls = list(csv.DictReader((ROOT / "docs" / "evidence" / "cuda-split-calls.csv").read_text(encoding="utf-8").splitlines()))
     for row in rows():
