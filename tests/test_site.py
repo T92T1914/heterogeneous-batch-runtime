@@ -171,6 +171,19 @@ class SiteTests(unittest.TestCase):
         for target in ("runtime-ownership-figure.json", "runtime-ownership-input.json", "evidence.json", "index.html"):
             self.assertIn(f'href="{target}"', record)
             self.assertTrue((ROOT / "web" / target).is_file(), target)
+        page = Page()
+        page.feed(record)
+        self.assertTrue(page.anchors)
+        for anchor in page.anchors:
+            if anchor.startswith("#"):
+                self.assertIn(anchor[1:], page.ids)
+            elif anchor.startswith("https:"):
+                self.assertTrue(anchor == "https://github.com/T92T1914" or anchor.startswith("https://github.com/T92T1914/"))
+                for prefix in (site.link(""), site.REPO + "/blob/main/"):
+                    if anchor.startswith(prefix):
+                        self.assertTrue((ROOT / anchor[len(prefix):].split("#")[0]).is_file(), anchor)
+            else:
+                self.assertTrue((ROOT / "web" / anchor).is_file(), anchor)
 
     def test_links_at_the_source_pin_name_files_in_this_tree(self):
         page = Page()
