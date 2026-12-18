@@ -16,6 +16,10 @@ def copy(tmp_path):
     for folder in ("docs", "tools"):
         shutil.copytree(ROOT / folder, tmp_path / folder)
     shutil.copyfile(ROOT / "README.md", tmp_path / "README.md")
+    # The split page reads the range check, its probe points, the benchmark mask and the probe builds.
+    for name in ("include/hbr/detail/validation.hpp", "src/cuda.cu", "tools/cuda_benchmark.cpp", "CMakeLists.txt"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, tmp_path / name)
     return tmp_path
 
 

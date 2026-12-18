@@ -77,7 +77,7 @@ def test_a_prediction_exactly_on_the_25_percent_line_is_within_it():
 
 
 def range_check_sources(tmp_path):
-    for name in ("include/hbr/detail/validation.hpp", "src/cuda.cu", "tools/cuda_benchmark.cpp"):
+    for name in ("include/hbr/detail/validation.hpp", "src/cuda.cu", "tools/cuda_benchmark.cpp", "CMakeLists.txt"):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, tmp_path / name)
     return tmp_path
@@ -95,6 +95,12 @@ def test_the_range_check_paragraph_reads_the_current_source(tmp_path):
      "no longer bracket"),
     ("include/hbr/detail/validation.hpp", "std::nextafter", "std::nexttoward", "no longer does what the page says"),
     ("include/hbr/detail/validation.hpp", "if (mask[i])", "if (true)", "no longer does what the page says"),
+    ("include/hbr/detail/validation.hpp", "const double residual = (upper - (sum - recovered)) + (value - recovered);",
+     "const double residual = 0;", "no longer does what the page says"),
+    ("include/hbr/detail/validation.hpp", "residual > 0 ? std::nextafter(sum, std::numeric_limits<double>::infinity()) : sum",
+     "std::nextafter(sum, std::numeric_limits<double>::infinity())", "no longer does what the page says"),
+    ("CMakeLists.txt", "HBR_PROBE_STEPS=1 HBR_PROBE_CHECKS=1 HBR_PROBE_WAIT=1", "HBR_PROBE_STEPS=1 HBR_PROBE_WAIT=1",
+     "no longer read the clock after the finite check"),
     ("tools/cuda_benchmark.cpp", "mask[i] = i%3 != 0;", "mask[i] = i%2 != 0;", "multiples of three"),
 ])
 def test_a_changed_range_check_source_is_refused(tmp_path, name, old, new, message):
