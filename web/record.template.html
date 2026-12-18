@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Where the measurements, the worked example figure and the page of Heterogeneous Batch Runtime come from, with source revisions and file links.">
+<title>Source and rendering record | Heterogeneous Batch Runtime</title>
+<script src="appearance.js"></script>
+<link rel="stylesheet" href="appearance.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the record</a>
+<div class="wrap">
+<header class="site-head"><h1>Source and rendering record</h1><p class="lead">Where the measurements, the worked example figure and the page of Heterogeneous Batch Runtime come from, with the revisions and files behind them.</p></header>
+<nav aria-label="Project navigation"><a href="index.html">Heterogeneous Batch Runtime</a><a href="https://github.com/T92T1914/heterogeneous-batch-runtime">Source on GitHub</a><a href="https://github.com/T92T1914">More projects</a></nav>
+<div class="appearance-control"><label for="appearance">Appearance</label><select id="appearance" disabled><option value="obscur" selected>Obscur</option><option value="clair">Clair</option><option value="auto">Auto</option></select><noscript><small>Obscur remains usable without JavaScript.</small></noscript></div>
+<main id="main">
+<section id="page" aria-labelledby="page-heading"><h2 id="page-heading">The page and its measurements</h2>
+<p><a href="https://github.com/T92T1914/heterogeneous-batch-runtime/blob/@@SOURCE@@/tools/build_site.py"><code translate="no">tools/build_site.py</code></a> writes the page from retained records at source revision <a href="https://github.com/T92T1914/heterogeneous-batch-runtime/tree/@@SOURCE@@"><code translate="no">@@SOURCE@@</code></a>. Before it writes anything, it checks each record against the SHA-256 that <a href="source-pins.json"><code translate="no">source-pins.json</code></a> holds for it. It runs no workload.</p>
+<p>Each historical experiment keeps the source revision it ran from, and its record names that revision. The classifier section cites later records at their own revisions. The CUDA memory probe ran from the corrected source at <a href="https://github.com/T92T1914/heterogeneous-batch-runtime/tree/6d0254bf99709b66c7435f9178c49f2c1889c579"><code translate="no">6d0254bf99709b66c7435f9178c49f2c1889c579</code></a>, and the CPU and CUDA memory records keep their execution identities apart.</p>
+<p>The <a href="evidence.json">evidence data</a> holds every value the page shows at full precision, with the SHA-256 of each input.</p></section>
+<section id="figure" aria-labelledby="figure-heading"><h2 id="figure-heading">The worked example figure</h2>
+<p><a href="https://github.com/T92T1914/heterogeneous-batch-runtime/blob/@@SOURCE@@/tools/render_ownership_figure.py"><code translate="no">tools/render_ownership_figure.py</code></a> draws the masked sum figure on the Obscur palette in a wide and a narrow edition. The figure explains the ownership rules and is not a workload or a timing result.</p>
+<ul><li><a href="runtime-ownership-figure.json">Rendering record</a></li><li><a href="runtime-ownership-input.json">Figure input</a></li><li><a href="runtime-ownership-obscur.svg">Wide SVG</a> and <a href="runtime-ownership-obscur-narrow.svg">narrow SVG</a></li><li><a href="https://github.com/T92T1914/heterogeneous-batch-runtime/blob/main/docs/ownership-explainer.md">Text explanation and editable source</a></li></ul></section>
+<section id="fonts" aria-labelledby="fonts-heading"><h2 id="fonts-heading">Fonts and requests</h2>
+<p>The page uses Inter when it is installed on the reader's device and falls back to a system font. It makes no request for an external font and no analytics request.</p></section>
+</main><footer>Built by <a href="https://github.com/T92T1914">Trinidy Farris</a>. <a href="index.html">Back to the project</a>. <a href="https://github.com/T92T1914/T92T1914/blob/main/TRANSLATION.md">Read in another language</a>.</footer>
+</div>
+</body></html>
