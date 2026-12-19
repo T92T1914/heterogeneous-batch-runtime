@@ -429,3 +429,22 @@ if split_problem:
 print(f'{len(split_blocks)} split probe blocks with {len(split_calls)} calls and {len(split_steps)} steps, the step sums, '
       f'the calibration of every probe block, the receipt and its {len(split_readings)} link readings, the protocol '
       'and forecast commit before the session, and the unchanged protocol and forecast passed')
+
+# The results page of the split session and its check table are made by tools/report_cuda_split.py
+# from the files checked above, so either file changing without them, or them without it, fails here.
+spec = importlib.util.spec_from_file_location('report_cuda_split', Path(__file__).resolve().parent / 'report_cuda_split.py')
+report_cuda_split = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(report_cuda_split)
+split_page, split_table = report_cuda_split.outputs(root.parents[1])
+if (root.parent / 'cuda-split-results.md').read_text(encoding='utf-8') != split_page:
+    raise ValueError('The split results page differs from the split session and its forecast')
+if (root / 'cuda-split-forecast-check.csv').read_text(encoding='utf-8') != split_table:
+    raise ValueError('The split check table differs from the split session and its forecast')
+for value in (split_receipt['source'], split_receipt['protocol_commit']):
+    if value not in split_page:
+        raise ValueError(f'The split results page does not cite {value}')
+spec = importlib.util.spec_from_file_location('render_split_figure', Path(__file__).resolve().parent / 'render_split_figure.py')
+render_split_figure = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(render_split_figure)
+render_split_figure.check_outputs(root.parents[1])
+print('192 split predictions beside their measurements: the page, the check table, the page citations and the figure passed')

@@ -1,0 +1,193 @@
+question,build,workload,distribution,backend,side,measure,predicted_ms,measured_ms,error,miss,reason,session_rule_ms
+copy back,wait,masked_reduce,uniform,cuda_baseline,32,wait for kernels,0.133630000,0.172350000,-0.2247,no,,0.166336000
+copy back,wait,masked_reduce,uniform,cuda_baseline,32,cudaMemcpyAsync to host,0.017920000,0.016600000,+0.0795,no,,0.024064000
+copy back,wait,masked_reduce,uniform,cuda_baseline,32,wait for kernels and cudaMemcpyAsync to host,0.151550000,0.188300000,-0.1952,no,,0.190400000
+copy back,wait,masked_reduce,uniform,cuda_baseline,256,wait for kernels,0.292758000,0.227900000,+0.2846,yes,session,0.208668000
+copy back,wait,masked_reduce,uniform,cuda_baseline,256,cudaMemcpyAsync to host,0.020992000,0.010400000,+1.0185,yes,not explained,0.020032000
+copy back,wait,masked_reduce,uniform,cuda_baseline,256,wait for kernels and cudaMemcpyAsync to host,0.313750000,0.238450000,+0.3158,yes,session,0.228700000
+copy back,wait,masked_reduce,uniform,cuda_baseline,1024,wait for kernels,0.069554000,0.075350000,-0.0769,no,,0.066910000
+copy back,wait,masked_reduce,uniform,cuda_baseline,1024,cudaMemcpyAsync to host,0.009296000,0.008150000,+0.1406,no,,0.010240000
+copy back,wait,masked_reduce,uniform,cuda_baseline,1024,wait for kernels and cudaMemcpyAsync to host,0.078850000,0.083500000,-0.0557,no,,0.077150000
+copy back,wait,stencil3x3,uniform,cuda_baseline,32,wait for kernels,0.149582000,0.171300000,-0.1268,no,,0.155770001
+copy back,wait,stencil3x3,uniform,cuda_baseline,32,cudaMemcpyAsync to host,0.029168000,0.011100000,+1.6277,yes,not explained,0.020479999
+copy back,wait,stencil3x3,uniform,cuda_baseline,32,wait for kernels and cudaMemcpyAsync to host,0.178750000,0.182200000,-0.0189,no,,0.176250000
+copy back,wait,stencil3x3,uniform,cuda_baseline,256,wait for kernels,0.211211998,0.232000000,-0.0896,no,,0.213087997
+copy back,wait,stencil3x3,uniform,cuda_baseline,256,cudaMemcpyAsync to host,0.070688002,0.046800000,+0.5104,yes,not explained,0.068912003
+copy back,wait,stencil3x3,uniform,cuda_baseline,256,wait for kernels and cudaMemcpyAsync to host,0.281900000,0.277550000,+0.0157,no,,0.282000000
+copy back,wait,stencil3x3,uniform,cuda_baseline,1024,wait for kernels,0.202612005,0.201100000,+0.0075,no,,0.202669993
+copy back,wait,stencil3x3,uniform,cuda_baseline,1024,cudaMemcpyAsync to host,0.465087995,0.435000000,+0.0692,no,,0.467680007
+copy back,wait,stencil3x3,uniform,cuda_baseline,1024,wait for kernels and cudaMemcpyAsync to host,0.667700000,0.652400000,+0.0235,no,,0.670350000
+copy back,wait,tile_histogram,uniform,cuda_baseline,32,wait for kernels,0.129992000,0.167100000,-0.2221,no,,0.146294000
+copy back,wait,tile_histogram,uniform,cuda_baseline,32,cudaMemcpyAsync to host,0.020608000,0.010700000,+0.9260,yes,session,0.012256000
+copy back,wait,tile_histogram,uniform,cuda_baseline,32,wait for kernels and cudaMemcpyAsync to host,0.150600000,0.178300000,-0.1554,no,,0.158550000
+copy back,wait,tile_histogram,uniform,cuda_baseline,256,wait for kernels,0.145830000,0.170900000,-0.1467,no,,0.173220000
+copy back,wait,tile_histogram,uniform,cuda_baseline,256,cudaMemcpyAsync to host,0.017920000,0.014300000,+0.2531,yes,not explained,0.027280000
+copy back,wait,tile_histogram,uniform,cuda_baseline,256,wait for kernels and cudaMemcpyAsync to host,0.163750000,0.188900000,-0.1331,no,,0.200500000
+copy back,wait,tile_histogram,uniform,cuda_baseline,1024,wait for kernels,0.234639998,0.278050000,-0.1561,no,,0.267477999
+copy back,wait,tile_histogram,uniform,cuda_baseline,1024,cudaMemcpyAsync to host,0.070160002,0.047350000,+0.4817,yes,not explained,0.073072001
+copy back,wait,tile_histogram,uniform,cuda_baseline,1024,wait for kernels and cudaMemcpyAsync to host,0.304800000,0.327600000,-0.0696,no,,0.340550000
+copy back,wait,tile_histogram,uniform,cuda_shared,32,wait for kernels,0.142800000,0.162100000,-0.1191,no,,0.140462000
+copy back,wait,tile_histogram,uniform,cuda_shared,32,cudaMemcpyAsync to host,0.019600000,0.010400000,+0.8846,yes,session,0.012288000
+copy back,wait,tile_histogram,uniform,cuda_shared,32,wait for kernels and cudaMemcpyAsync to host,0.162400000,0.173750000,-0.0653,no,,0.152750000
+copy back,wait,tile_histogram,uniform,cuda_shared,256,wait for kernels,0.158418000,0.170900000,-0.0730,no,,0.153703999
+copy back,wait,tile_histogram,uniform,cuda_shared,256,cudaMemcpyAsync to host,0.019632000,0.014500000,+0.3539,yes,not explained,0.024896001
+copy back,wait,tile_histogram,uniform,cuda_shared,256,wait for kernels and cudaMemcpyAsync to host,0.178050000,0.184750000,-0.0363,no,,0.178600000
+copy back,wait,tile_histogram,uniform,cuda_shared,1024,wait for kernels,0.237724001,0.239600000,-0.0078,no,,0.227965998
+copy back,wait,tile_histogram,uniform,cuda_shared,1024,cudaMemcpyAsync to host,0.069375999,0.048000000,+0.4453,yes,not explained,0.069184002
+copy back,wait,tile_histogram,uniform,cuda_shared,1024,wait for kernels and cudaMemcpyAsync to host,0.307100000,0.290650000,+0.0566,no,,0.297150000
+copy back,wait,tile_histogram,single_bin,cuda_baseline,32,wait for kernels,0.184752000,0.160300000,+0.1525,no,,0.141347999
+copy back,wait,tile_histogram,single_bin,cuda_baseline,32,cudaMemcpyAsync to host,0.014848000,0.011600000,+0.2800,yes,not explained,0.023552001
+copy back,wait,tile_histogram,single_bin,cuda_baseline,32,wait for kernels and cudaMemcpyAsync to host,0.199600000,0.176150000,+0.1331,no,,0.164900000
+copy back,wait,tile_histogram,single_bin,cuda_baseline,256,wait for kernels,0.159150000,0.158350000,+0.0051,no,,0.161134000
+copy back,wait,tile_histogram,single_bin,cuda_baseline,256,cudaMemcpyAsync to host,0.018000000,0.020400000,-0.1176,no,,0.018016000
+copy back,wait,tile_histogram,single_bin,cuda_baseline,256,wait for kernels and cudaMemcpyAsync to host,0.177150000,0.179050000,-0.0106,no,,0.179150000
+copy back,wait,tile_histogram,single_bin,cuda_baseline,1024,wait for kernels,0.230110001,0.253500000,-0.0923,no,,0.276880000
+copy back,wait,tile_histogram,single_bin,cuda_baseline,1024,cudaMemcpyAsync to host,0.071839999,0.044800000,+0.6036,yes,not explained,0.069920000
+copy back,wait,tile_histogram,single_bin,cuda_baseline,1024,wait for kernels and cudaMemcpyAsync to host,0.301950000,0.297800000,+0.0139,no,,0.346800000
+copy back,wait,tile_histogram,single_bin,cuda_shared,32,wait for kernels,0.200036000,0.181800000,+0.1003,no,,0.168392000
+copy back,wait,tile_histogram,single_bin,cuda_shared,32,cudaMemcpyAsync to host,0.011264000,0.009900000,+0.1378,no,,0.011408000
+copy back,wait,tile_histogram,single_bin,cuda_shared,32,wait for kernels and cudaMemcpyAsync to host,0.211300000,0.192250000,+0.0991,no,,0.179800000
+copy back,wait,tile_histogram,single_bin,cuda_shared,256,wait for kernels,0.266456000,0.250250000,+0.0648,no,,0.262876001
+copy back,wait,tile_histogram,single_bin,cuda_shared,256,cudaMemcpyAsync to host,0.013344000,0.012050000,+0.1074,no,,0.017023999
+copy back,wait,tile_histogram,single_bin,cuda_shared,256,wait for kernels and cudaMemcpyAsync to host,0.279800000,0.262700000,+0.0651,no,,0.279900000
+copy back,wait,tile_histogram,single_bin,cuda_shared,1024,wait for kernels,0.324786000,0.337550000,-0.0378,no,,0.334034001
+copy back,wait,tile_histogram,single_bin,cuda_shared,1024,cudaMemcpyAsync to host,0.070464000,0.044400000,+0.5870,yes,not explained,0.070815999
+copy back,wait,tile_histogram,single_bin,cuda_shared,1024,wait for kernels and cudaMemcpyAsync to host,0.395250000,0.382750000,+0.0327,no,,0.404850000
+check input,wait,masked_reduce,uniform,cuda_baseline,32,check finite,0.001700000,0.001700000,+0.0000,no,,0.001600000
+check input,wait,masked_reduce,uniform,cuda_baseline,32,"check input, the range check alone",0.003500000,0.003500000,+0.0000,no,,0.003300000
+check input,wait,masked_reduce,uniform,cuda_baseline,32,check finite and check input,0.005200000,0.005200000,+0.0000,no,,0.004900000
+check input,context,masked_reduce,uniform,cuda_baseline,32,check finite,0.001700000,0.001700000,+0.0000,no,,0.001600000
+check input,context,masked_reduce,uniform,cuda_baseline,32,"check input, the range check alone",0.003500000,0.003850000,-0.0909,no,,0.003300000
+check input,context,masked_reduce,uniform,cuda_baseline,32,check finite and check input,0.005200000,0.005550000,-0.0631,no,,0.004900000
+check input,wait,masked_reduce,uniform,cuda_baseline,256,check finite,0.093650000,0.093000000,+0.0070,no,,0.093050000
+check input,wait,masked_reduce,uniform,cuda_baseline,256,"check input, the range check alone",0.173250000,0.187750000,-0.0772,no,,0.174950000
+check input,wait,masked_reduce,uniform,cuda_baseline,256,check finite and check input,0.266900000,0.280950000,-0.0500,no,,0.268000000
+check input,context,masked_reduce,uniform,cuda_baseline,256,check finite,0.093650000,0.094250000,-0.0064,no,,0.093050000
+check input,context,masked_reduce,uniform,cuda_baseline,256,"check input, the range check alone",0.173250000,0.213500000,-0.1885,no,,0.174950000
+check input,context,masked_reduce,uniform,cuda_baseline,256,check finite and check input,0.266900000,0.307650000,-0.1325,no,,0.268000000
+check input,wait,masked_reduce,uniform,cuda_baseline,1024,check finite,1.501950000,1.489300000,+0.0085,no,,1.510100000
+check input,wait,masked_reduce,uniform,cuda_baseline,1024,"check input, the range check alone",2.717200000,2.962900000,-0.0829,no,,2.728900000
+check input,wait,masked_reduce,uniform,cuda_baseline,1024,check finite and check input,4.219150000,4.473550000,-0.0569,no,,4.239000000
+check input,context,masked_reduce,uniform,cuda_baseline,1024,check finite,1.501950000,1.510250000,-0.0055,no,,1.510100000
+check input,context,masked_reduce,uniform,cuda_baseline,1024,"check input, the range check alone",2.717200000,3.377450000,-0.1955,no,,2.728900000
+check input,context,masked_reduce,uniform,cuda_baseline,1024,check finite and check input,4.219150000,4.947100000,-0.1471,no,,4.239000000
+context,context,tile_histogram,uniform,cuda_baseline,32,check input,0.000200000,0.000000000,,yes,under 1 us,0.000200000
+context,context,tile_histogram,uniform,cuda_baseline,32,allocate host result,0.000400000,0.000300000,+0.3333,yes,under 1 us,0.000500000
+context,context,tile_histogram,uniform,cuda_baseline,32,cudaEventRecord,0.031000000,0.014800000,+1.0946,yes,not explained,0.020900000
+context,context,tile_histogram,uniform,cuda_baseline,32,cudaMemcpyAsync to device,0.006500000,0.004300000,+0.5116,yes,not explained,0.006250000
+context,context,tile_histogram,uniform,cuda_baseline,32,kernel launch,0.007900000,0.004950000,+0.5960,yes,not explained,0.007750000
+context,context,tile_histogram,uniform,cuda_baseline,32,cudaMemcpyAsync to host,0.150600000,0.010150000,+13.8374,yes,not explained,0.158550000
+context,context,tile_histogram,uniform,cuda_baseline,32,cudaStreamSynchronize,0.002600000,0.003400000,-0.2353,no,,0.003200000
+context,context,tile_histogram,uniform,cuda_baseline,32,cudaEventElapsedTime,0.000600000,0.000400000,+0.5000,yes,under 1 us,0.000650000
+context,context,tile_histogram,uniform,cuda_baseline,32,return and release result,0.000800000,0.000200000,+3.0000,yes,under 1 us,0.000850000
+context,context,tile_histogram,uniform,cuda_baseline,32,complete call,0.210400000,0.040250000,+4.2273,yes,not explained,0.218850000
+context,context,tile_histogram,uniform,cuda_baseline,256,check input,0.000300000,0.000000000,,yes,under 1 us,0.000250000
+context,context,tile_histogram,uniform,cuda_baseline,256,allocate host result,0.001500000,0.001100000,+0.3636,yes,not explained,0.001700000
+context,context,tile_histogram,uniform,cuda_baseline,256,cudaEventRecord,0.024350000,0.019350000,+0.2584,yes,session,0.023950000
+context,context,tile_histogram,uniform,cuda_baseline,256,cudaMemcpyAsync to device,0.008650000,0.005850000,+0.4786,yes,not explained,0.009150000
+context,context,tile_histogram,uniform,cuda_baseline,256,kernel launch,0.007900000,0.004200000,+0.8810,yes,not explained,0.008000000
+context,context,tile_histogram,uniform,cuda_baseline,256,cudaMemcpyAsync to host,0.163750000,0.014050000,+10.6548,yes,not explained,0.200500000
+context,context,tile_histogram,uniform,cuda_baseline,256,cudaStreamSynchronize,0.002650000,0.003400000,-0.2206,no,,0.003100000
+context,context,tile_histogram,uniform,cuda_baseline,256,cudaEventElapsedTime,0.000600000,0.000350000,+0.7143,yes,under 1 us,0.000650000
+context,context,tile_histogram,uniform,cuda_baseline,256,return and release result,0.000800000,0.000200000,+3.0000,yes,under 1 us,0.000800000
+context,context,tile_histogram,uniform,cuda_baseline,256,complete call,0.227850000,0.056400000,+3.0399,yes,not explained,0.275250000
+context,context,tile_histogram,uniform,cuda_baseline,1024,check input,0.000250000,0.000000000,,yes,under 1 us,0.000200000
+context,context,tile_histogram,uniform,cuda_baseline,1024,allocate host result,0.009900000,0.011700000,-0.1538,no,,0.010950000
+context,context,tile_histogram,uniform,cuda_baseline,1024,cudaEventRecord,0.022600000,0.015700000,+0.4395,yes,not explained,0.023600000
+context,context,tile_histogram,uniform,cuda_baseline,1024,cudaMemcpyAsync to device,0.044100000,0.042200000,+0.0450,no,,0.044900000
+context,context,tile_histogram,uniform,cuda_baseline,1024,kernel launch,0.009750000,0.006100000,+0.5984,yes,not explained,0.010000000
+context,context,tile_histogram,uniform,cuda_baseline,1024,cudaMemcpyAsync to host,0.304800000,0.143300000,+1.1270,yes,not explained,0.340550000
+context,context,tile_histogram,uniform,cuda_baseline,1024,cudaStreamSynchronize,0.002500000,0.002650000,-0.0566,no,,0.002600000
+context,context,tile_histogram,uniform,cuda_baseline,1024,cudaEventElapsedTime,0.000700000,0.000450000,+0.5556,yes,under 1 us,0.000700000
+context,context,tile_histogram,uniform,cuda_baseline,1024,return and release result,0.000900000,0.000300000,+2.0000,yes,under 1 us,0.000900000
+context,context,tile_histogram,uniform,cuda_baseline,1024,complete call,0.404900000,0.225500000,+0.7956,yes,not explained,0.441900000
+context,context,tile_histogram,uniform,cuda_shared,32,check input,0.000200000,0.000000000,,yes,under 1 us,0.000200000
+context,context,tile_histogram,uniform,cuda_shared,32,allocate host result,0.000400000,0.000200000,+1.0000,yes,under 1 us,0.000400000
+context,context,tile_histogram,uniform,cuda_shared,32,cudaEventRecord,0.024200000,0.013400000,+0.8060,yes,not explained,0.020600000
+context,context,tile_histogram,uniform,cuda_shared,32,cudaMemcpyAsync to device,0.006600000,0.003400000,+0.9412,yes,not explained,0.006250000
+context,context,tile_histogram,uniform,cuda_shared,32,kernel launch,0.008000000,0.003950000,+1.0253,yes,not explained,0.007900000
+context,context,tile_histogram,uniform,cuda_shared,32,cudaMemcpyAsync to host,0.162400000,0.009350000,+16.3690,yes,not explained,0.152750000
+context,context,tile_histogram,uniform,cuda_shared,32,cudaStreamSynchronize,0.002600000,0.003400000,-0.2353,no,,0.003050000
+context,context,tile_histogram,uniform,cuda_shared,32,cudaEventElapsedTime,0.000600000,0.000300000,+1.0000,yes,under 1 us,0.000600000
+context,context,tile_histogram,uniform,cuda_shared,32,return and release result,0.000800000,0.000100000,+7.0000,yes,under 1 us,0.000800000
+context,context,tile_histogram,uniform,cuda_shared,32,complete call,0.222800000,0.034300000,+5.4956,yes,not explained,0.219500000
+context,context,tile_histogram,uniform,cuda_shared,256,check input,0.000200000,0.000000000,,yes,under 1 us,0.000300000
+context,context,tile_histogram,uniform,cuda_shared,256,allocate host result,0.001500000,0.001100000,+0.3636,yes,not explained,0.001650000
+context,context,tile_histogram,uniform,cuda_shared,256,cudaEventRecord,0.024850000,0.013100000,+0.8969,yes,not explained,0.027100000
+context,context,tile_histogram,uniform,cuda_shared,256,cudaMemcpyAsync to device,0.008700000,0.005700000,+0.5263,yes,not explained,0.008650000
+context,context,tile_histogram,uniform,cuda_shared,256,kernel launch,0.008000000,0.003850000,+1.0779,yes,not explained,0.008000000
+context,context,tile_histogram,uniform,cuda_shared,256,cudaMemcpyAsync to host,0.178050000,0.013450000,+12.2379,yes,not explained,0.178600000
+context,context,tile_histogram,uniform,cuda_shared,256,cudaStreamSynchronize,0.002700000,0.003400000,-0.2059,no,,0.003400000
+context,context,tile_histogram,uniform,cuda_shared,256,cudaEventElapsedTime,0.000600000,0.000300000,+1.0000,yes,under 1 us,0.000700000
+context,context,tile_histogram,uniform,cuda_shared,256,return and release result,0.000800000,0.000200000,+3.0000,yes,under 1 us,0.000800000
+context,context,tile_histogram,uniform,cuda_shared,256,complete call,0.241700000,0.041900000,+4.7685,yes,not explained,0.236200000
+context,context,tile_histogram,uniform,cuda_shared,1024,check input,0.000250000,0.000000000,,yes,under 1 us,0.000300000
+context,context,tile_histogram,uniform,cuda_shared,1024,allocate host result,0.009900000,0.011850000,-0.1646,no,,0.010650000
+context,context,tile_histogram,uniform,cuda_shared,1024,cudaEventRecord,0.021700000,0.016800000,+0.2917,yes,not explained,0.022150000
+context,context,tile_histogram,uniform,cuda_shared,1024,cudaMemcpyAsync to device,0.043500000,0.042700000,+0.0187,no,,0.043750000
+context,context,tile_histogram,uniform,cuda_shared,1024,kernel launch,0.009600000,0.006750000,+0.4222,yes,not explained,0.009600000
+context,context,tile_histogram,uniform,cuda_shared,1024,cudaMemcpyAsync to host,0.307100000,0.129800000,+1.3659,yes,not explained,0.297150000
+context,context,tile_histogram,uniform,cuda_shared,1024,cudaStreamSynchronize,0.002400000,0.002750000,-0.1273,no,,0.002600000
+context,context,tile_histogram,uniform,cuda_shared,1024,cudaEventElapsedTime,0.000700000,0.000500000,+0.4000,yes,under 1 us,0.000700000
+context,context,tile_histogram,uniform,cuda_shared,1024,return and release result,0.000850000,0.000400000,+1.1250,yes,under 1 us,0.000900000
+context,context,tile_histogram,uniform,cuda_shared,1024,complete call,0.402400000,0.219950000,+0.8295,yes,not explained,0.396750000
+context,context,tile_histogram,single_bin,cuda_baseline,32,check input,0.000200000,0.000000000,,yes,under 1 us,0.000200000
+context,context,tile_histogram,single_bin,cuda_baseline,32,allocate host result,0.000500000,0.000200000,+1.5000,yes,under 1 us,0.000600000
+context,context,tile_histogram,single_bin,cuda_baseline,32,cudaEventRecord,0.024650000,0.014250000,+0.7298,yes,not explained,0.030150000
+context,context,tile_histogram,single_bin,cuda_baseline,32,cudaMemcpyAsync to device,0.006800000,0.003500000,+0.9429,yes,not explained,0.006200000
+context,context,tile_histogram,single_bin,cuda_baseline,32,kernel launch,0.007950000,0.004150000,+0.9157,yes,not explained,0.007700000
+context,context,tile_histogram,single_bin,cuda_baseline,32,cudaMemcpyAsync to host,0.199600000,0.009550000,+19.9005,yes,not explained,0.164900000
+context,context,tile_histogram,single_bin,cuda_baseline,32,cudaStreamSynchronize,0.002400000,0.003400000,-0.2941,yes,session,0.003200000
+context,context,tile_histogram,single_bin,cuda_baseline,32,cudaEventElapsedTime,0.000700000,0.000300000,+1.3333,yes,under 1 us,0.000700000
+context,context,tile_histogram,single_bin,cuda_baseline,32,return and release result,0.000900000,0.000100000,+8.0000,yes,under 1 us,0.000900000
+context,context,tile_histogram,single_bin,cuda_baseline,32,complete call,0.315150000,0.036550000,+7.6224,yes,not explained,0.217650000
+context,context,tile_histogram,single_bin,cuda_baseline,256,check input,0.000200000,0.000000000,,yes,under 1 us,0.000200000
+context,context,tile_histogram,single_bin,cuda_baseline,256,allocate host result,0.001500000,0.001150000,+0.3043,yes,not explained,0.001600000
+context,context,tile_histogram,single_bin,cuda_baseline,256,cudaEventRecord,0.023900000,0.013400000,+0.7836,yes,not explained,0.024350000
+context,context,tile_histogram,single_bin,cuda_baseline,256,cudaMemcpyAsync to device,0.008600000,0.006050000,+0.4215,yes,not explained,0.008700000
+context,context,tile_histogram,single_bin,cuda_baseline,256,kernel launch,0.007850000,0.004000000,+0.9625,yes,not explained,0.007950000
+context,context,tile_histogram,single_bin,cuda_baseline,256,cudaMemcpyAsync to host,0.177150000,0.014400000,+11.3021,yes,not explained,0.179150000
+context,context,tile_histogram,single_bin,cuda_baseline,256,cudaStreamSynchronize,0.002550000,0.003300000,-0.2273,no,,0.003300000
+context,context,tile_histogram,single_bin,cuda_baseline,256,cudaEventElapsedTime,0.000700000,0.000300000,+1.3333,yes,under 1 us,0.000700000
+context,context,tile_histogram,single_bin,cuda_baseline,256,return and release result,0.000800000,0.000200000,+3.0000,yes,under 1 us,0.000850000
+context,context,tile_histogram,single_bin,cuda_baseline,256,complete call,0.242700000,0.044200000,+4.4910,yes,not explained,0.232650000
+context,context,tile_histogram,single_bin,cuda_baseline,1024,check input,0.000200000,0.000000000,,yes,under 1 us,0.000200000
+context,context,tile_histogram,single_bin,cuda_baseline,1024,allocate host result,0.010000000,0.010950000,-0.0868,no,,0.010900000
+context,context,tile_histogram,single_bin,cuda_baseline,1024,cudaEventRecord,0.022900000,0.015300000,+0.4967,yes,not explained,0.022800000
+context,context,tile_histogram,single_bin,cuda_baseline,1024,cudaMemcpyAsync to device,0.044600000,0.040450000,+0.1026,no,,0.044300000
+context,context,tile_histogram,single_bin,cuda_baseline,1024,kernel launch,0.010100000,0.005600000,+0.8036,yes,not explained,0.010000000
+context,context,tile_histogram,single_bin,cuda_baseline,1024,cudaMemcpyAsync to host,0.301950000,0.143700000,+1.1013,yes,not explained,0.346800000
+context,context,tile_histogram,single_bin,cuda_baseline,1024,cudaStreamSynchronize,0.002500000,0.002700000,-0.0741,no,,0.002550000
+context,context,tile_histogram,single_bin,cuda_baseline,1024,cudaEventElapsedTime,0.000650000,0.000400000,+0.6250,yes,under 1 us,0.000700000
+context,context,tile_histogram,single_bin,cuda_baseline,1024,return and release result,0.000850000,0.000300000,+1.8333,yes,under 1 us,0.000900000
+context,context,tile_histogram,single_bin,cuda_baseline,1024,complete call,0.411000000,0.218450000,+0.8814,yes,not explained,0.438950000
+context,context,tile_histogram,single_bin,cuda_shared,32,check input,0.000300000,0.000000000,,yes,under 1 us,0.000250000
+context,context,tile_histogram,single_bin,cuda_shared,32,allocate host result,0.000400000,0.000200000,+1.0000,yes,under 1 us,0.000500000
+context,context,tile_histogram,single_bin,cuda_shared,32,cudaEventRecord,0.021700000,0.013500000,+0.6074,yes,not explained,0.019100000
+context,context,tile_histogram,single_bin,cuda_shared,32,cudaMemcpyAsync to device,0.006650000,0.003750000,+0.7733,yes,not explained,0.006100000
+context,context,tile_histogram,single_bin,cuda_shared,32,kernel launch,0.008050000,0.004150000,+0.9398,yes,not explained,0.007600000
+context,context,tile_histogram,single_bin,cuda_shared,32,cudaMemcpyAsync to host,0.211300000,0.032400000,+5.5216,yes,not explained,0.179800000
+context,context,tile_histogram,single_bin,cuda_shared,32,cudaStreamSynchronize,0.002500000,0.003400000,-0.2647,yes,session,0.003150000
+context,context,tile_histogram,single_bin,cuda_shared,32,cudaEventElapsedTime,0.000600000,0.000300000,+1.0000,yes,under 1 us,0.000600000
+context,context,tile_histogram,single_bin,cuda_shared,32,return and release result,0.000850000,0.000200000,+3.2500,yes,under 1 us,0.000800000
+context,context,tile_histogram,single_bin,cuda_shared,32,complete call,0.243450000,0.058450000,+3.1651,yes,not explained,0.221550000
+context,context,tile_histogram,single_bin,cuda_shared,256,check input,0.000200000,0.000000000,,yes,under 1 us,0.000300000
+context,context,tile_histogram,single_bin,cuda_shared,256,allocate host result,0.001500000,0.001200000,+0.2500,no,,0.001700000
+context,context,tile_histogram,single_bin,cuda_shared,256,cudaEventRecord,0.020850000,0.013850000,+0.5054,yes,not explained,0.026250000
+context,context,tile_histogram,single_bin,cuda_shared,256,cudaMemcpyAsync to device,0.008600000,0.006050000,+0.4215,yes,not explained,0.009750000
+context,context,tile_histogram,single_bin,cuda_shared,256,kernel launch,0.007800000,0.004350000,+0.7931,yes,not explained,0.009200000
+context,context,tile_histogram,single_bin,cuda_shared,256,cudaMemcpyAsync to host,0.279800000,0.111350000,+1.5128,yes,not explained,0.279900000
+context,context,tile_histogram,single_bin,cuda_shared,256,cudaStreamSynchronize,0.002400000,0.003400000,-0.2941,yes,session,0.003000000
+context,context,tile_histogram,single_bin,cuda_shared,256,cudaEventElapsedTime,0.000650000,0.000400000,+0.6250,yes,under 1 us,0.000700000
+context,context,tile_histogram,single_bin,cuda_shared,256,return and release result,0.000800000,0.000200000,+3.0000,yes,under 1 us,0.000850000
+context,context,tile_histogram,single_bin,cuda_shared,256,complete call,0.338250000,0.141800000,+1.3854,yes,not explained,0.352850000
+context,context,tile_histogram,single_bin,cuda_shared,1024,check input,0.000300000,0.000000000,,yes,under 1 us,0.000300000
+context,context,tile_histogram,single_bin,cuda_shared,1024,allocate host result,0.010400000,0.011450000,-0.0917,no,,0.011250000
+context,context,tile_histogram,single_bin,cuda_shared,1024,cudaEventRecord,0.023350000,0.015100000,+0.5464,yes,not explained,0.022100000
+context,context,tile_histogram,single_bin,cuda_shared,1024,cudaMemcpyAsync to device,0.044350000,0.041850000,+0.0597,no,,0.044050000
+context,context,tile_histogram,single_bin,cuda_shared,1024,kernel launch,0.010050000,0.005700000,+0.7632,yes,not explained,0.009700000
+context,context,tile_histogram,single_bin,cuda_shared,1024,cudaMemcpyAsync to host,0.395250000,0.232100000,+0.7029,yes,not explained,0.404850000
+context,context,tile_histogram,single_bin,cuda_shared,1024,cudaStreamSynchronize,0.002600000,0.002900000,-0.1034,no,,0.002500000
+context,context,tile_histogram,single_bin,cuda_shared,1024,cudaEventElapsedTime,0.000700000,0.000500000,+0.4000,yes,under 1 us,0.000700000
+context,context,tile_histogram,single_bin,cuda_shared,1024,return and release result,0.000900000,0.000400000,+1.2500,yes,under 1 us,0.000900000
+context,context,tile_histogram,single_bin,cuda_shared,1024,complete call,0.499700000,0.308750000,+0.6185,yes,not explained,0.504450000

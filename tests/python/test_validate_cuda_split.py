@@ -246,3 +246,54 @@ def test_git_holds_the_protocol_and_forecast_commit_before_the_samples():
             pytest.skip(f"{path.as_posix()} is not committed yet")
         # The commit that first added the samples comes after the protocol commit.
         assert added[-1] != commit and git("merge-base", "--is-ancestor", commit, added[-1]).returncode == 0
+
+
+@pytest.mark.parametrize("name, old, new, message", [
+    ("cuda-split-results.md", b"avoided in 12 of 12", b"avoided in 11 of 12", "split results page differs"),
+    ("evidence/cuda-split-forecast-check.csv", b",not explained,", b",session,", "split check table differs"),
+])
+def test_a_changed_page_or_check_table_fails(tmp_path, name, old, new, message):
+    root = copy(tmp_path)
+    path = root / "docs" / name
+    data = path.read_bytes()
+    assert old in data
+    path.write_bytes(data.replace(old, new, 1))
+    assert message in failure(root)
+
+
+def test_a_moved_figure_value_fails(tmp_path):
+    root = copy(tmp_path)
+    path = root / "docs" / "cuda-split-steps-figure.json"
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["points"]["copy_back"][0]["wait_ms"] += 1e-6
+    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    assert "Split figure values differ from the report" in failure(root)
+
+
+def test_a_changed_figure_export_fails(tmp_path):
+    root = copy(tmp_path)
+    path = root / "docs" / "cuda-split-steps-obscur-narrow.png"
+    data = bytearray(path.read_bytes())
+    data[-20] ^= 1
+    path.write_bytes(bytes(data))
+    assert "Split figure output changed: docs/cuda-split-steps-obscur-narrow.png" in failure(root)
+
+
+def test_a_missing_narrow_edition_fails(tmp_path):
+    root = copy(tmp_path)
+    path = root / "docs" / "cuda-split-steps-figure.json"
+    record = json.loads(path.read_text(encoding="utf-8"))
+    del record["outputs_sha256"]["docs/cuda-split-steps-obscur-narrow.svg"]
+    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    assert "Wide and narrow PNG and SVG editions are required" in failure(root)
+
+
+def test_a_renamed_condition_leaves_the_figure_stale(tmp_path):
+    root = copy(tmp_path)
+    path = root / "tools" / "cost_model.py"
+    text = path.read_text(encoding="utf-8")
+    assert text.count(': "masked reduce",') == 1
+    path.write_text(text.replace(': "masked reduce",', ': "masked sum",'), encoding="utf-8")
+    result = subprocess.run([sys.executable, str(root / "tools" / "render_split_figure.py"), "--check"],
+                            capture_output=True, text=True, cwd=root)
+    assert result.returncode != 0 and "Split figure values differ from the report" in result.stderr
