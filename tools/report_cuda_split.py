@@ -492,7 +492,7 @@ At 32 by 32 the copy back step is mostly the wait for the kernels, {min(copy_bac
 
 The protocol and the forecast were committed together at `{receipt['protocol_commit']}`, {lead_hours:.0f} hours before the session started at {started:%H:%M:%S} UTC from source `{receipt['source']}`. Sixteen blocks ran in the order {blocks}. Each block is one process that runs the {protocol['run_rows']} rows of the September protocol, so each build has 20 warm samples of every condition and size, and iteration 0 is left out as on every earlier page. The four builds are the complete call with no probe point, the probe build of the [fixed cost probe](cuda-probe-protocol.json), a wait build that calls `cudaEventSynchronize` on the event after the last kernel and reads the clock before the copy to the host, and a context build that sends every CUDA histogram call through one `CudaHistogramContext` for each backend, side and distribution. The wait and context builds also read the clock after the finite check of masked reduce. All sixteen blocks exited 0 and the session passed.
 
-The [execution receipt](evidence/cuda-split-execution.json) names the four binaries by SHA-256, {receipt['compilers']['cxx']} and the CUDA compiler {receipt['compilers']['cuda']}, the driver {receipt['driver_version']}, and hardware accelerated GPU scheduling as the registry holds it, value {scheduling['registry_value']}, which reads {scheduling['reading']}. The runner read that value and never wrote it. nvidia-smi read the link every {protocol['pcie_link']['interval_milliseconds']} ms, and all {len(readings)} readings gave generation 4 with 16 lanes. The session ran on a working desktop with no game, at {busy_low} to {busy_high} percent GPU utilization and {memory_low} to {memory_high} MiB in use, from the {reading_count} readings nvidia-smi took beside the session and before and after each block. By their own calibration the probe blocks read the clock in {min(reads):.1f} to {max(reads):.1f} ns, in steps of {CLOCK_STEP_NS} ns, and spent {min(points):.1f} to {max(points):.1f} ns on a probe point. The [calls](evidence/cuda-split-calls.csv) and the [steps](evidence/cuda-split-steps.csv) are kept as the session wrote them.
+The [execution receipt](evidence/cuda-split-execution.json) names the four binaries by SHA-256, {receipt['compilers']['cxx']} and the CUDA compiler {receipt['compilers']['cuda']}, the driver {receipt['driver_version']}, and hardware accelerated GPU scheduling as the registry holds it, value {scheduling['registry_value']}, which reads {scheduling['reading']}. The runner read that value once, before the first block, so every sample of the session ran after a reading of {scheduling['reading']}, and it never wrote the value. nvidia-smi read the link every {protocol['pcie_link']['interval_milliseconds']} ms, and all {len(readings)} readings gave generation 4 with 16 lanes. The session ran on a working desktop with no game, at {busy_low} to {busy_high} percent GPU utilization and {memory_low} to {memory_high} MiB in use, from the {reading_count} readings nvidia-smi took beside the session and before and after each block. By their own calibration the probe blocks read the clock in {min(reads):.1f} to {max(reads):.1f} ns, in steps of {CLOCK_STEP_NS} ns, and spent {min(points):.1f} to {max(points):.1f} ns on a probe point. The [calls](evidence/cuda-split-calls.csv) and the [steps](evidence/cuda-split-steps.csv) are kept as the session wrote them.
 
 ## How the predictions are scored
 
@@ -555,6 +555,29 @@ def check_owner_medians(data):
             found[cell_key(row)].append(int(row["ns"]) / 1e6)
     require(len(found) == 12 and all(len(v) == 20 for v in found.values()), "expected 20 warm check owner steps per cell")
     return [statistics.median(v) for v in found.values()]
+
+
+def readme_sentences(numbers):
+    """The two README sentences that cite the split page, each number from the same values as the page."""
+    copy_back, context, entries = numbers["copy_back"], numbers["context"], numbers["entries"]
+    small = [cell for cell in numbers["cells"] if cell[3] == 32]
+    contexts = [cell for cell in context if cell[3] == 32]
+    shares = [v["range"] / (v["range"] + v["finite"]) for v in numbers["check"].values()]
+    require(all(v["range"] > v["finite"] for v in numbers["check"].values()),
+            "the range check no longer has the larger median at every size in both builds")
+    require(all(context[c]["context"] < context[c]["probe"] for c in contexts),
+            "a context call at 32 by 32 is no longer shorter than the same call without the context")
+
+    def us(values):
+        return f"{min(values) * 1000:.1f} to {max(values) * 1000:.1f} us"
+
+    within = sum(1 for e in entries if e["miss"] is False)
+    return (f"A [later session that split that step](docs/cuda-split-results.md) found it held {us([copy_back[c]['wait'] for c in small])} "
+            f"of waiting for the kernels and {us([copy_back[c]['copy'] for c in small])} of copying at 32 by 32, where the histogram "
+            f"calls took {us([context[c]['context'] for c in contexts])} through the reuse context "
+            f"`CudaHistogramContext` against {us([context[c]['probe'] for c in contexts])} without it in the probe build.",
+            f"The host range check of masked reduce took {min(shares):.1%} to {max(shares):.1%} of its input checks at every "
+            f"size, and {within} of the session's {len(entries)} predictions fell within 25%.")
 
 
 def outputs(root=ROOT):
