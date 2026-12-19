@@ -175,6 +175,17 @@ test('first visit is Obscur in a light system and the ownership example reflows'
   }
 });
 
+test('the record page fits a phone and keeps its appearance control', async t => {
+  const page = await fixture(t, {viewport:{width:390,height:844}});
+  await page.goto(base + '/record.html');
+  await page.locator('#appearance:not([disabled])').waitFor();
+  assert.equal(await page.locator('h1').innerText(), 'Source and rendering record');
+  assert.equal(await page.locator('#appearance').inputValue(), 'obscur');
+  await page.locator('#appearance').selectOption('clair');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.appearance), 'clair');
+  await fits(page);
+});
+
 test('Obscur bars carry a pattern and no hue, and Clair keeps its series colors', async t => {
   const page = await fixture(t, {colorScheme:'dark'});
   await ready(page);

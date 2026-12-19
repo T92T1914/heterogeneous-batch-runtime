@@ -145,6 +145,46 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(page.row_headings, 123 + 36 + 8 + 80 + 16)
         self.assertEqual(page.captions, 6 + 3 + 1 + 1 + 2)
 
+    def test_the_first_screen_names_the_project_before_any_control_or_notice(self):
+        html = self.generated["web/index.html"]
+        body = html[html.index("<body>"):]
+        name = body.index("<h1>Heterogeneous Batch Runtime</h1>")
+        lead = body.index('<p class="lead">Heterogeneous Batch Runtime runs three numerical workloads')
+        self.assertLess(name, lead)
+        for later in ("<nav", "<select", "TRANSLATION.md", "<main", "<section"):
+            self.assertLess(lead, body.index(later), later)
+        self.assertEqual(body.count("<h1"), 1)
+        self.assertIn("<title>Heterogeneous Batch Runtime | Trinidy Farris</title>", html)
+        nav = body[body.index("<nav"):body.index("</nav>")]
+        for label in ("Source on GitHub", "More projects", "Read in another language"):
+            self.assertIn(label, nav)
+        self.assertLess(body.index('id="explorer"'), body.index('id="ownership"'))
+
+    def test_build_and_rendering_notes_live_on_the_record_page(self):
+        index, record = self.generated["web/index.html"], self.generated["web/record.html"]
+        for note in ("Rendering provenance", "Local Inter", "analytics", "physically", "physical return",
+                     "Cancellation intent", "For the later model batching capability"):
+            self.assertNotIn(note, index, note)
+        self.assertIn('<a href="record.html">Source and rendering record</a>', index)
+        self.assertIn("<title>Source and rendering record | Heterogeneous Batch Runtime</title>", record)
+        self.assertIn(site.SOURCE, record)
+        for target in ("runtime-ownership-figure.json", "runtime-ownership-input.json", "evidence.json", "index.html"):
+            self.assertIn(f'href="{target}"', record)
+            self.assertTrue((ROOT / "web" / target).is_file(), target)
+        page = Page()
+        page.feed(record)
+        self.assertTrue(page.anchors)
+        for anchor in page.anchors:
+            if anchor.startswith("#"):
+                self.assertIn(anchor[1:], page.ids)
+            elif anchor.startswith("https:"):
+                self.assertTrue(anchor == "https://github.com/T92T1914" or anchor.startswith("https://github.com/T92T1914/"))
+                for prefix in (site.link(""), site.REPO + "/blob/main/"):
+                    if anchor.startswith(prefix):
+                        self.assertTrue((ROOT / anchor[len(prefix):].split("#")[0]).is_file(), anchor)
+            else:
+                self.assertTrue((ROOT / "web" / anchor).is_file(), anchor)
+
     def test_links_at_the_source_pin_name_files_in_this_tree(self):
         page = Page()
         page.feed(self.generated["web/index.html"])

@@ -277,7 +277,8 @@ def outputs(root=ROOT):
     encoded = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     safe = encoded.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     html = template.replace("@@TABLES@@", static_tables(data)).replace("@@OUTPUTS@@", output_tables(data)).replace("@@MEMORY@@", memory_tables(data)).replace("@@DATA@@", safe).replace("@@SOURCE@@", SOURCE)
-    if "@@" in html:
+    record = (root / "web/record.template.html").read_text(encoding="utf-8").replace("@@SOURCE@@", SOURCE)
+    if "@@" in html or "@@" in record:
         raise ValueError("unresolved site template marker")
     tokens = read_json(root, "web/theme-tokens.json")
     def rules(theme):
@@ -288,7 +289,7 @@ def outputs(root=ROOT):
     css += ':root[data-appearance=obscur]{color-scheme:dark;' + rules("Obscur") + '}\n'
     css += '@media(prefers-color-scheme:dark){:root[data-appearance=auto]{color-scheme:dark;' + rules("Obscur") + '}}\n'
     css += '@media(forced-colors:active){:root,:root[data-appearance]{--canvas:Canvas;--panel:Canvas;--text:CanvasText;--muted:CanvasText;--divider:CanvasText;--control:ButtonFace;--hover:ButtonFace;--selected:Highlight;--border:ButtonText;--accent:LinkText;--on_accent:Canvas;--focus:Highlight;--code:Canvas;--success:CanvasText;--error:CanvasText}}\n'
-    return {"web/index.html": html, "web/evidence.json": json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n", "web/appearance.css": css}
+    return {"web/index.html": html, "web/record.html": record, "web/evidence.json": json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n", "web/appearance.css": css}
 
 
 def main():
