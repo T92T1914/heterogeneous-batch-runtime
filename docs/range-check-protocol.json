@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "purpose": "Find out whether detail::reduction_range can run faster while it raises exactly the errors it raises today, with the same messages, on exactly the same inputs. The split probe session gave the range check 66.5 to 69.4 percent of check input of masked reduce at every size, 2962.9 us against 1489.3 us for check finite at 1024 by 1024 in the wait build. One candidate is fixed below by its git blob before any sample, and every prediction is in docs/evidence/range-check-forecast.json, written from the published split session before any sample",
+  "evidence_name": "range-check",
+  "benchmark": {
+    "target": "hbr_range_check_bench",
+    "source": "tools/range_check_benchmark.cpp",
+    "command": "hbr_range_check_bench --run",
+    "columns": "condition,side,iteration,selected,finite_ns,range_ns",
+    "timing": "three reads of std::chrono::steady_clock around each pair of checks: before check finite, after it and after detail::reduction_range. finite_ns is the first interval and range_ns the second, in whole nanoseconds. Neither holds the comparison of the two shapes, an allocation or any CUDA call. The wait build of docs/cuda-split-protocol.json reads the clock at the same two points inside cuda_masked_reduce and pays for one probe point in each step, at most 28.4 ns by its calibration, which this benchmark does not pay",
+    "calibration": "before the first sample each block reads the clock 100000 times and writes the mean cost of one read and the smallest step it saw to its standard error, which the runner keeps in the receipt"
+  },
+  "inputs": {
+    "plain": "the values and the mask tools/cuda_benchmark.cpp gives masked reduce: value i is (i mod 1009) / 1009 - 0.5 and mask byte i is 1 when i is not a multiple of three, so 682, 43690 and 699050 elements are selected at the three sizes",
+    "fallback": "the plain input with 1e306 at the last selected index. The loop finds the sum finite and throws nothing, and the value is over DBL_MAX / 8 / n at every size. It is an input on which the candidate's first pass reads every block and the loop then runs"
+  },
+  "builds": {
+    "before": {
+      "header_blob": "25de7e0a766fa3f066c7544b7474da1963712350",
+      "role": "include/hbr/detail/validation.hpp as the split session ran it: one TwoSum step for each selected element, each needing the bound the one before it left, and std::nextafter whenever the rounding residual is positive"
+    },
+    "after": {
+      "header_blob": "c93640845ea4f54ffeb6bc65140554753ecc2ac5",
+      "role": "the candidate. reduction_range_loop is the old function under a new name with the old body unchanged. reduction_range runs reduction_range_bounded first, a pass in blocks of 4096 that compares every selected absolute value with DBL_MAX / 8 / n, carries no addition from one element to the next and returns false at the end of the first block that holds a selected value over that bound, NaN or infinity, and it runs reduction_range_loop only when the pass returns false. The header states why the loop cannot throw when the pass returns true"
+    }
+  },
+  "same_source": "the before and after trees hold the same blob of tools/range_check_benchmark.cpp, and the benchmark includes include/hbr/detail/validation.hpp and no other file of the repository, so the two binaries differ by the header alone. Both are built in Release with the same compiler, generator, compiler and linker flags, runtime library and interprocedural optimization setting and no sanitizer, which the runner checks and the receipt names",
+  "blocks": [
+    "before",
+    "after",
+    "after",
+    "before",
+    "before",
+    "after",
+    "after",
+    "before"
+  ],
+  "block_reason": "four blocks of each build in an order fixed before any sample. The order before, after, after, before is the same read forwards and backwards, and it runs twice, so a slow drift over the session falls on both builds alike",
+  "square_sides": [
+    32,
+    256,
+    1024
+  ],
+  "conditions": [
+    "plain",
+    "fallback"
+  ],
+  "iterations": 21,
+  "rows_per_block": 126,
+  "run": "each block is one process that runs the three sizes in order, and at each size the plain input and then the fallback input, 21 times each, every time check finite and then the range check",
+  "warm_iterations": "iterations 1 to 20 of every block, so 80 warm samples of each step, input and size for each build. Iteration 0 is kept and left out of every result, as on the September pages",
+  "statistics": "the median and the quartiles of a set of warm samples are statistics.quantiles(samples, n=4, method=\"inclusive\") in Python, taken over the whole nanoseconds the benchmark writes",
+  "clock": "std::chrono::steady_clock. Each block's clock step is in the receipt, and a check shorter than one step can read as zero, which is kept as it reads",
+  "forecast": {
+    "file": "docs/evidence/range-check-forecast.json",
+    "script": "python tools/forecast_range_check.py --write writes it, and the same script with no argument checks it, from the split session's retained steps, which tools/report_cuda_split.py checks against their receipt first. A test in tests/python/test_run_range_check.py fails if the file and the script disagree, and the runner refuses to start while the file differs from its commit",
+    "rule": "every prediction is a median of warm samples in milliseconds for one build, input, size and step, and it misses when it lies more than 25 percent of the prediction from the measured median, compared in exact fractions. A results page gives every miss a reason or the words not explained"
+  },
+  "faster": "the candidate counts as faster only if, on the plain input, the after build's range check median is below the before build's at all three sizes, and at 1024 by 1024 the after build's upper quartile is below the before build's lower quartile. The fallback input is reported with every number and decides nothing",
+  "errors": "the candidate keeps every error only if, at the after revision, every contract test is unchanged from the before revision and passes, tests/native.cpp, tests/python/test_contract.py, tests/cuda.cpp and the SYCL tests among them, and the new test tests/range_check.cpp passes. That test compares the type and message reduction_range raises with what reduction_range_loop raises on every input it builds: twelve sizes from 0 to 12289 around the block length, values at the bound and one step over it, every value at DBL_MAX / n, DBL_MAX, infinity and NaN selected and not selected, subnormals, two inputs, one safe and one throwing, whose mask bytes take all 256 values, and random lengths from 1 to 9000 whose sums land on both sides of the range",
+  "load": {
+    "rule": "the session goes ahead at the usual desktop load with no game running, as I decided for the SYCL comparison on 2026-11-22 and for the pinned run on 2026-11-23",
+    "readings": "the runner reads LoadPercentage of Win32_Processor through PowerShell before the first block and after every block and keeps every reading in the receipt, a reading that fails as its error. The reading is the processor's load averaged over about one second, not a reading taken during a sample",
+    "label": "every published result is labeled as measured on a working desktop, with the range of those readings stated beside it"
+  },
+  "preconditions": [
+    "the protocol and the forecast merged into main before collection, in the history of both trees",
+    "both trees clean under src, include, tools, tests, CMakeLists.txt and docs, with the header blobs this protocol names",
+    "tests/range_check.cpp and every contract test passing in the after tree on the measuring computer",
+    "no game running, checked privately by the person who starts the run",
+    "no other build, benchmark or GPU job of this computer's lanes running, which heavy.lock records"
+  ],
+  "environment": "record the processor name, both commits, both header blobs, the benchmark blob, both binary SHA-256 values, the compiler as CMake recorded it, the generator, flags and sanitizer settings of the two builds and the start and end of the session in UTC. No clock, power plan or scheduling setting is changed, and the runner writes no setting",
+  "limits": {
+    "measurement_timeout_seconds": 120
+  },
+  "claims_nothing_about": [
+    "the complete call of cuda_masked_reduce, the CPU path or the SYCL path, which run these checks inside other work",
+    "any other processor, compiler, operating system or desktop load",
+    "a cause for any difference from the published split session"
+  ],
+  "decision": "retain every block and every sample, including a block that fails and a prediction that misses. If the candidate is faster and keeps every error, it lands in its own pull request with the samples of both builds, their receipt, a results page and a validator block. If it is not faster, nothing in the code moves. The samples are kept all the same, with a results page that says so",
+  "failure": "once the first block has started, a block that fails, a timeout or an interrupt still leaves the samples so far and a receipt marked failed, so no attempt goes unrecorded. The receipt keeps the type of an error and its timeout or exit code, never its message, which can hold local paths",
+  "historical_evidence": "leave every earlier protocol, result file and receipt unchanged. An earlier page changes only where it would otherwise describe code that is no longer there, or to link the results page of this session"
+}
