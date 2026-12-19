@@ -300,6 +300,25 @@ def answers(numbers):
     return "\n".join(lines)
 
 
+def range_check_reading(root):
+    """The source lines the range check paragraph reads, each required to say what the page says."""
+    reading = {"header": "include/hbr/detail/validation.hpp", "source": "src/cuda.cu", "benchmark": "tools/cuda_benchmark.cpp",
+               "build": "CMakeLists.txt"}
+    text = {k: (root / v).read_text(encoding="utf-8") for k, v in reading.items()}
+    require('finite(values); HBR_PROBE_CHECK("check finite");\n    detail::reduction_range(values, mask); HBR_PROBE("check input");'
+            in text["source"], "the check input probe points no longer bracket detail::reduction_range alone")
+    body = text["header"][text["header"].index("inline void reduction_range"):]
+    body = body[:body.index("\n}\n")]
+    require(all(part in body for part in ("const double residual = (upper - (sum - recovered)) + (value - recovered);",
+                                          "residual > 0 ? std::nextafter(sum", "std::abs(values[i])", "if (mask[i])",
+                                          "std::isfinite(sum)", "std::isfinite(upper)")),
+            "detail::reduction_range no longer does what the page says")
+    require("mask[i] = i%3 != 0;" in text["benchmark"], "the benchmark mask no longer selects indexes that are not multiples of three")
+    require(all(f"target_compile_definitions(hbr_cuda_probe_{build}_bench PRIVATE HBR_PROBE_STEPS=1 HBR_PROBE_CHECKS=1" in text["build"]
+                for build in ("wait", "context")), "the wait and context builds no longer read the clock after the finite check")
+    return reading
+
+
 def utc(stamp):
     return datetime.datetime.fromisoformat(stamp).astimezone(datetime.timezone.utc)
 
@@ -444,6 +463,11 @@ def report(data, numbers, figure):
     require(not any(e["miss"] for e in check_entries), "a check input prediction now misses, which the page does not say")
     big_check = check[("wait", 1024)]
     share_values = [share for _, share in shares.values()]
+    range_check = range_check_reading(ROOT)
+    pixels = 1024 * 1024
+    selected = sum(1 for i in range(pixels) if i % 3 != 0)
+    per_range_ns, per_finite_ns = big_check["range"] * 1e6 / selected, big_check["finite"] * 1e6 / pixels
+    require(per_range_ns > per_finite_ns, "a selected element no longer costs the range check more than check finite spends on one element")
 
     question_rows = ["| Question | Predictions | Within 25% | Under 1 us | Session | Not explained |",
                      "| --- | ---: | ---: | ---: | ---: | ---: |"]
@@ -507,6 +531,10 @@ Check owner, the context's check of the calling thread and device, has no publis
 The wait and context builds read the clock after the finite check, so check input splits into check finite, which also holds the comparison of the two shapes, and the range check. The range check has the larger median at every size in both builds. At 1024 by 1024 in the wait build it takes {big_check['range'] * 1000:.0f} us against {big_check['finite'] * 1000:.0f} us for check finite, {shares[('wait', 1024)][1]:.1%} of the two medians together, and {shares[('context', 1024)][1]:.1%} in the context build. All {len(check_entries)} check input predictions fell within 25 percent. Every value is in microseconds.
 
 {chr(10).join(check_rows)}
+
+### What the range check is
+
+The range check step is the call to `detail::reduction_range` in [`{range_check['header']}`](../{range_check['header']}) and part of one probe point's own cost, at most {max(points):.1f} ns by the calibration given above. In `cuda_masked_reduce` in [`{range_check['source']}`](../{range_check['source']}) the wait and context builds read the clock right after `finite` and again right after that call. The function walks the values in order. For each element the mask selects, it adds the absolute value to a running upper bound with a TwoSum step, rounds the bound up with `std::nextafter` when the rounding residual is positive, and throws if the sum or the bound is no longer finite. Each addition needs the bound the one before it left. The benchmark's mask selects every element whose index is not a multiple of three, which at 1024 by 1024 is {selected:,} of {pixels:,} elements. In the wait build that comes to about {per_range_ns:.1f} ns for each selected element in the range check and {per_finite_ns:.1f} ns for each element in check finite. These are medians divided by counts and not timings of single elements. That the chain of dependent additions takes the time is a reading of the code. The samples do not split the step any further, and no code changed for this page.
 
 ## Limits
 
