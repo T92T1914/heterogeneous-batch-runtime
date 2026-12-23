@@ -300,3 +300,17 @@ def test_validator_fails_on_a_changed_readme_sentence(tmp_path, old, new):
                             capture_output=True, text=True, timeout=300)
     assert result.returncode != 0
     assert "README does not say what the generation 4 forecast page shows" in result.stderr
+
+
+def test_the_page_does_not_depend_on_how_sum_rounds(monkeypatch):
+    # sum() of floats compensates for rounding since Python 3.12. Standing in for it on any version,
+    # this fails when a printed value again comes from sum().
+    def compensated(values):
+        values = list(values)
+        return math.fsum(values) if any(isinstance(v, float) for v in values) else sum(values)
+
+    for module in (report, report.report_cuda_probe, report.cost_model):
+        monkeypatch.setattr(module, "sum", compensated, raising=False)
+    page, table = report.outputs()
+    assert page == (ROOT / report.PAGE).read_text(encoding="utf-8")
+    assert table == (ROOT / report.TABLE).read_text(encoding="utf-8")
