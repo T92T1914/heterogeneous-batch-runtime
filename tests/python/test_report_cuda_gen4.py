@@ -151,7 +151,6 @@ def test_a_page_whose_named_largest_miss_changed_is_not_written(tmp_path):
     root = copy_inputs(tmp_path)
     path = change_host_totals(root, "9.9999")
     rewrite_receipt(root, csv_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
-    shutil.copyfile(ROOT / report.FIGURE_RECORD, root / report.FIGURE_RECORD)
     with pytest.raises(SystemExit, match="largest miss"):
         report.outputs(root)
 

@@ -254,14 +254,25 @@ class SiteTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Obscur carries no hue: accent"):
                 renderer.palette(root)
 
-    def test_ownership_figure_dimensions_match_page_and_readme(self):
+    def test_ownership_figure_dimensions_match_page(self):
         layouts = json.loads((ROOT / "docs/runtime-ownership-figure.json").read_text())["layouts"]
         wide, narrow = layouts["runtime-ownership-obscur"], layouts["runtime-ownership-obscur-narrow"]
         template = (ROOT / "web/index.template.html").read_text(encoding="utf-8")
         self.assertIn(f'srcset="runtime-ownership-obscur-narrow.png" width="{narrow["width"]}" height="{narrow["height"]}"', template)
         self.assertIn(f'width="{wide["width"]}" height="{wide["height"]}"></picture>', template)
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn(f'srcset="docs/runtime-ownership-obscur-narrow.png" width="{narrow["width"]}" height="{narrow["height"]}"', readme)
+
+    def test_markdown_figures_leave_their_height_to_the_image(self):
+        # GitHub caps a figure's width to the screen but keeps a height attribute, on the img or on
+        # the source that replaces it, so a fixed height stretches the figure on a phone.
+        figures = 0
+        for path in [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]:
+            for picture in re.findall(r"<picture>.*?</picture>", path.read_text(encoding="utf-8"), re.S):
+                figures += 1
+                for tag in re.findall(r"<(?:source|img)\b[^>]*>", picture):
+                    self.assertNotRegex(tag, r"\sheight=", path.name)
+                    if tag.startswith("<source"):
+                        self.assertNotRegex(tag, r"\swidth=", path.name)
+        self.assertGreaterEqual(figures, 3)
 
 
 if __name__ == "__main__":
