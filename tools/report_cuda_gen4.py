@@ -9,9 +9,8 @@ The page's section on what the fixed cost is made of comes from tools/report_cud
 which reads the retained probe session and checks it against its own receipt and protocol.
 
 `--write` regenerates docs/cuda-gen4-results.md and docs/evidence/cuda-gen4-forecast-check.csv.
-`--check` recomputes both and fails if either differs from the committed bytes. The page takes
-the figure's size from docs/cuda-gen4-forecast-figure.json, which tools/render_forecast_figure.py
-writes from the same comparison.
+`--check` recomputes both and fails if either differs from the committed bytes.
+tools/render_forecast_figure.py draws the page's figure from the same comparison.
 """
 import argparse
 import csv
@@ -228,7 +227,7 @@ def cell(forecast):
     return f"{text} miss, {forecast['reason']}"
 
 
-def report(data, entries, figure):
+def report(data, entries):
     receipt, forecast = data["receipt"], data["forecast"]
     ratio = data["ratio"]
     readings = receipt["pcie_link_readings"]
@@ -335,7 +334,6 @@ def report(data, entries, figure):
     gen4_windows = "build " + receipt["os"].split(".")[-1].split("-")[0]
     september = data["september"]["measurement"]
     gen4_cuda_binary = receipt["binary_sha256"]
-    narrow, wide = figure["layouts"][FIGURE + "-narrow"], figure["layouts"][FIGURE]
     probe_calibration = data["probe_numbers"]["calibration"]
     probe_read = max(c["probe clock read ns"] for c in probe_calibration)
     probe_step = max(c["probe clock step ns"] for c in probe_calibration)
@@ -350,7 +348,7 @@ def report(data, entries, figure):
 Before I ran the [September CUDA protocol](cuda-protocol.json) again with the card's link at PCIe generation 4 and 16 lanes, I committed a forecast of what that run would measure. `tools/cost_model.py --forecast` fitted the three models of the [cost model page](cost-model.md) on all 18 September medians and predicted every condition twice. The unscaled forecast keeps the fitted terms as they are. The scaled forecast divides every term per byte by {ratio:.4f}, the ratio of the upload rates that the [generation 3](pinned-results.md) and [generation 4](pinned-gen4-results.md) pinned input runs measured with one binary. This page sets each of the {2 * len(entries)} predictions beside the median the run measured, on a working desktop at {load}.
 
 <picture>
-  <source media="(max-width: 680px)" srcset="{FIGURE}-narrow.png" width="{narrow['width']}" height="{narrow['height']}">
+  <source media="(max-width: 680px)" srcset="{FIGURE}-narrow.png">
   <img src="{FIGURE}.png" alt="Each forecast against its measured median, on log scales, for the upload, the download and the complete call of the six CUDA conditions at three sizes. Filled dots are the scaled forecast and open rings the unscaled one. The solid line is where the forecast equals the measurement and the dashed lines are 25 percent over and under it. The tables below hold every value." width="900">
 </picture>
 
@@ -441,7 +439,7 @@ def readme_sentences(data, entries):
     misses = sum(e["forecasts"][v]["miss"] for e in entries for v in VARIANTS)
     numbers = data["probe_numbers"]
     a_call = numbers["call_fit"][0]
-    a_steps = sum(a for a, _ in numbers["step_fits"].values())
+    a_steps = report_cuda_probe.add(a for a, _ in numbers["step_fits"].values())
     copy = numbers["step_fits"][report_cuda_probe.NAMED_STEPS[0]][0] / a_steps
     return (f"A [forecast committed before a second CUDA run at generation 4](docs/cuda-gen4-results.md) predicted "
             f"the uploads better with its terms per byte scaled by the ratio the pinned runs measured, and {misses} "
@@ -454,8 +452,7 @@ def readme_sentences(data, entries):
 def outputs(root=ROOT):
     data = load(root)
     entries = compare(data)
-    figure = json.loads((root / FIGURE_RECORD).read_text(encoding="utf-8"))
-    return report(data, entries, figure), check_table(entries)
+    return report(data, entries), check_table(entries)
 
 
 def main():

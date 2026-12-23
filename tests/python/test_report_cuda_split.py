@@ -4,6 +4,7 @@ import csv
 from fractions import Fraction
 import importlib.util
 import json
+import math
 from pathlib import Path
 import re
 import shutil
@@ -231,3 +232,15 @@ def test_figure_shows_the_page_values():
         assert p["context_call_ms"] == round(numbers["context"][cell]["context"], 9)
         assert p["probe_call_ms"] == round(numbers["context"][cell]["probe"], 9)
         assert p["predicted_call_ms"] == round(report.find(numbers, "context", cell, "complete call")["predicted"], 9)
+
+
+def test_the_printed_answers_do_not_depend_on_how_sum_rounds(monkeypatch):
+    # The same stand in as in test_report_cuda_gen4.py, for the answers printed without an argument.
+    def compensated(values):
+        values = list(values)
+        return math.fsum(values) if any(isinstance(v, float) for v in values) else sum(values)
+
+    data = report.load()
+    printed = report.answers(report.analyse(data))
+    monkeypatch.setattr(report, "sum", compensated, raising=False)
+    assert report.answers(report.analyse(data)) == printed

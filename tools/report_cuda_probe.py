@@ -35,6 +35,18 @@ def require(condition, message):
         raise SystemExit(message)
 
 
+def add(values):
+    """Add floats from left to right, rounding after each one.
+
+    sum() did this up to Python 3.11 and compensates for the rounding since 3.12. Some values of
+    the page lie exactly halfway between two printed tenths, so the two sums print differently.
+    """
+    total = 0.0
+    for value in values:
+        total += value
+    return total
+
+
 def load(root=ROOT):
     evidence = root / "docs" / "evidence"
     receipt = json.loads((evidence / "cuda-probe-execution.json").read_text(encoding="utf-8"))
@@ -121,7 +133,7 @@ def analyse(data):
 
     call_fit = cost_model.fit([(1, bytes_moved(c), medians[("call", c)]) for c in cells])
     probe_fit = cost_model.fit([(1, bytes_moved(c), medians[("probe", c)]) for c in cells])
-    step_sum = {c: sum(step_medians[(c, n)] for n in names) for c in cells}
+    step_sum = {c: add(step_medians[(c, n)] for n in names) for c in cells}
     weights = [1 / step_sum[c] ** 2 for c in cells]
     step_fits = {n: weighted_fit([(1, bytes_moved(c), step_medians[(c, n)]) for c in cells], weights) for n in names}
     sum_fit = cost_model.fit([(1, bytes_moved(c), step_sum[c]) for c in cells])
@@ -161,7 +173,7 @@ def answers(data, numbers):
     a_call, b_call = numbers["call_fit"]
     a_probe, b_probe = numbers["probe_fit"]
     a_sum, b_sum = numbers["sum_fit"]
-    a_steps = sum(a for a, _ in numbers["step_fits"].values())
+    a_steps = add(a for a, _ in numbers["step_fits"].values())
     lines.append(f"Fitted fixed cost: call build {a_call:.6f} ms with {b_call * 2 ** 20:.6f} ms per MiB, probe build "
                  f"{a_probe:.6f} ms with {b_probe * 2 ** 20:.6f} ms per MiB, sum of step medians "
                  f"{a_sum:.6f} ms with {b_sum * 2 ** 20:.6f} ms per MiB, step fixed costs summed {a_steps:.6f} ms, "
@@ -218,7 +230,7 @@ def section(data, numbers):
     a_probe, _ = numbers["probe_fit"]
     a_sum, _ = numbers["sum_fit"]
     fits = numbers["step_fits"]
-    a_steps = sum(a for a, _ in fits.values())
+    a_steps = add(a for a, _ in fits.values())
     order = sorted(names, key=lambda n: -fits[n][0])
     shares = {n: fits[n][0] / a_steps for n in names}
     require(tuple(order[:4]) == NAMED_STEPS, "the four largest fixed costs are no longer the steps the page names")
@@ -293,7 +305,7 @@ def section(data, numbers):
     for n in order:
         a, b = fits[n]
         step_rows.append(f"| {n} | {us(a)} | {us(b * 2 ** 20)} | {share(shares[n])} | {fit_note(n)} |")
-    step_rows.append(f"| All steps | {us(a_steps)} | {us(sum(b for _, b in fits.values()) * 2 ** 20)} | 100.0% | |")
+    step_rows.append(f"| All steps | {us(a_steps)} | {us(add(b for _, b in fits.values()) * 2 ** 20)} | 100.0% | |")
 
     small_rows = ["| Condition | Call build | Probe build | Steps summed | "
                   + " | ".join(STEP_TITLES[n] for n in NAMED_STEPS) + " | Other steps |",
@@ -304,7 +316,7 @@ def section(data, numbers):
         total = numbers["step_sum"][cell]
         small_rows.append(f"| {cost_model.LABELS[condition]} | {medians[('call', cell)] * 1000:.1f} | "
                           f"{medians[('probe', cell)] * 1000:.1f} | {total * 1000:.1f} | "
-                          + " | ".join(f"{v * 1000:.1f}" for v in named) + f" | {(total - sum(named)) * 1000:.1f} |")
+                          + " | ".join(f"{v * 1000:.1f}" for v in named) + f" | {(total - add(named)) * 1000:.1f} |")
     small_shares = [numbers["step_medians"][((*c, 32), NAMED_STEPS[0])] / numbers["step_sum"][(*c, 32)]
                     for c in cost_model.CONDITIONS]
 
@@ -324,7 +336,7 @@ Yes. Fitted the way the cost model fits the September run, the call build's 18 w
 
 {chr(10).join(step_rows)}
 
-Four steps hold {sum(shares[n] for n in NAMED_STEPS):.1%} of the fixed cost. The copy to the host holds {shares[NAMED_STEPS[0]]:.1%}, with the wait for the kernels inside it. `cudaFree` holds {shares['cudaFree']:.1%}, `cudaMalloc` {shares['cudaMalloc']:.1%} and `cudaEventRecord` {shares['cudaEventRecord']:.1%}. No other step holds more than {OTHER_SHARE:.0%} of it either way. A step named more than once in a call, such as the four `cudaMalloc` of masked reduce, counts once with the time of all its points.
+Four steps hold {add(shares[n] for n in NAMED_STEPS):.1%} of the fixed cost. The copy to the host holds {shares[NAMED_STEPS[0]]:.1%}, with the wait for the kernels inside it. `cudaFree` holds {shares['cudaFree']:.1%}, `cudaMalloc` {shares['cudaMalloc']:.1%} and `cudaEventRecord` {shares['cudaEventRecord']:.1%}. No other step holds more than {OTHER_SHARE:.0%} of it either way. A step named more than once in a call, such as the four `cudaMalloc` of masked reduce, counts once with the time of all its points.
 
 ### Do the steps add up to the call
 

@@ -198,7 +198,7 @@ def analyse(data):
                 return {"check finite": finite, "check input, the range check alone": whole - finite,
                         "check finite and check input": whole}[measure]
             if measure == "complete call":
-                return calls[("probe", cell)] - sum(probe(cell, n) for n in forecast_cuda_split.CONTEXT_DROPPED)
+                return calls[("probe", cell)] - report_cuda_probe.add(probe(cell, n) for n in forecast_cuda_split.CONTEXT_DROPPED)
             return probe(cell, measure)
         return measured, session_rule
 
@@ -234,7 +234,7 @@ def analyse(data):
             cell = (*condition, side)
             context[cell] = {"probe": calls[("probe", cell)], "context": calls[("context", cell)],
                              "allocation": probe(cell, "cudaMalloc") + probe(cell, "cudaFree"),
-                             "dropped": sum(probe(cell, n) for n in forecast_cuda_split.CONTEXT_DROPPED),
+                             "dropped": report_cuda_probe.add(probe(cell, n) for n in forecast_cuda_split.CONTEXT_DROPPED),
                              "probe_copy": probe(cell, COPY), "context_copy": step("context", cell, COPY),
                              "wait_copy": step("wait", cell, COPY), "wait": step("wait", cell, WAIT),
                              "near_copy": within(step_exact("context", cell, COPY), step_exact("wait", cell, COPY)),
@@ -344,9 +344,8 @@ def label(cell):
     return f"{cost_model.LABELS[cell[:3]]}"
 
 
-def report(data, numbers, figure):
+def report(data, numbers):
     """The results page. Every sentence that names a result is checked here."""
-    narrow, wide = figure["layouts"][FIGURE + "-narrow"], figure["layouts"][FIGURE]
     receipt, protocol = data["receipt"], data["protocol"]
     entries, cells = numbers["entries"], numbers["cells"]
     tally = counts(numbers)
@@ -507,8 +506,8 @@ This page answers the three questions of the [split probe protocol](cuda-split-p
 At 32 by 32 the copy back step is mostly the wait for the kernels, {min(copy_back[c]['wait'] for c in small) * 1000:.1f} to {max(copy_back[c]['wait'] for c in small) * 1000:.1f} us of it, while the copy that follows takes {min(copy_back[c]['copy'] for c in small) * 1000:.1f} to {max(copy_back[c]['copy'] for c in small) * 1000:.1f} us. Through the reuse context the histogram calls at 32 by 32 take {min(context[c]['context'] for c in context if c[3] == 32) * 1000:.1f} to {max(context[c]['context'] for c in context if c[3] == 32) * 1000:.1f} us, against {min(context[c]['probe'] for c in context if c[3] == 32) * 1000:.1f} to {max(context[c]['probe'] for c in context if c[3] == 32) * 1000:.1f} us for the same calls without the context in the probe build, and beyond the steps a context call does not take, most of what it saves is in the copy to the host. The range check takes {min(share_values):.1%} to {max(share_values):.1%} of check input for masked reduce at every size. Of the {len(entries)} predictions, {misses} missed, {zero_misses} of them because the measured median is zero, and {context_misses} of the misses are in the context build, whose forecast expected it to save the steps it does not take and nothing more.
 
 <picture>
-  <source media="(max-width: 680px)" srcset="{FIGURE}-narrow.png" width="{narrow['width']}" height="{narrow['height']}">
-  <img src="{FIGURE}.png" alt="Two bar charts at 32 by 32 on one scale in microseconds. The first splits the copy back step of each of the six conditions into the wait for the kernels, a filled bar, and the copy to the host that follows, an open bar. The second sets each histogram condition's probe build call, an open bar, beside its forecast, a dashed bar, and its call through the reuse context, a filled bar. The tables below hold every value." width="900" height="{round(900 * wide['height'] / wide['width'])}">
+  <source media="(max-width: 680px)" srcset="{FIGURE}-narrow.png">
+  <img src="{FIGURE}.png" alt="Two bar charts at 32 by 32 on one scale in microseconds. The first splits the copy back step of each of the six conditions into the wait for the kernels, a filled bar, and the copy to the host that follows, an open bar. The second sets each histogram condition's probe build call, an open bar, beside its forecast, a dashed bar, and its call through the reuse context, a filled bar. The tables below hold every value." width="900">
 </picture>
 
 ## How the session ran
@@ -606,8 +605,7 @@ def readme_sentences(numbers):
 def outputs(root=ROOT):
     data = load(root)
     numbers = analyse(data)
-    figure = json.loads((root / FIGURE_RECORD).read_text(encoding="utf-8"))
-    return report(data, numbers, figure), check_table(numbers)
+    return report(data, numbers), check_table(numbers)
 
 
 def main(argv=None):

@@ -151,7 +151,6 @@ def test_a_page_whose_named_largest_miss_changed_is_not_written(tmp_path):
     root = copy_inputs(tmp_path)
     path = change_host_totals(root, "9.9999")
     rewrite_receipt(root, csv_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
-    shutil.copyfile(ROOT / report.FIGURE_RECORD, root / report.FIGURE_RECORD)
     with pytest.raises(SystemExit, match="largest miss"):
         report.outputs(root)
 
@@ -300,3 +299,20 @@ def test_validator_fails_on_a_changed_readme_sentence(tmp_path, old, new):
                             capture_output=True, text=True, timeout=300)
     assert result.returncode != 0
     assert "README does not say what the generation 4 forecast page shows" in result.stderr
+
+
+def test_the_page_does_not_depend_on_how_sum_rounds(monkeypatch):
+    # sum() of floats compensates for rounding since Python 3.12. This puts such a sum in its place on
+    # any version and fails when the difference reaches the page, the check table or a README sentence.
+    def compensated(values):
+        values = list(values)
+        return math.fsum(values) if any(isinstance(v, float) for v in values) else sum(values)
+
+    for module in (report, report.report_cuda_probe, report.cost_model):
+        monkeypatch.setattr(module, "sum", compensated, raising=False)
+    page, table = report.outputs()
+    assert page == (ROOT / report.PAGE).read_text(encoding="utf-8")
+    assert table == (ROOT / report.TABLE).read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    data = report.load()
+    assert all(sentence in readme for sentence in report.readme_sentences(data, report.compare(data)))
