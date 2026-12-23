@@ -73,17 +73,70 @@ def test_a_miss_of_the_change_alone_is_not_explained():
                                        ("after", "fallback", 256, "range"): "not explained"}
 
 
-def test_a_miss_with_both_values_under_a_microsecond_says_so():
-    small = json.loads(json.dumps(FORECAST, default=str))
-    for p in small["predictions"]:
-        p["predicted_ms"] = Fraction(p["predicted_ms"])
-        if (p["build"], p["condition"], p["side"], p["step"]) == ("after", "plain", 32, "range"):
-            p["predicted_ms"] = Fraction("0.0009")
+def test_a_miss_is_measured_against_the_prediction_and_not_against_the_measurement():
+    # 1.3 times the prediction is 30 percent of the prediction away and 23 percent of the measurement.
+    def times(build, condition, side, step):
+        value = predicted_ns(build, condition, side, step)
+        return value * 13 // 10 if (build, condition, side, step) == ("after", "plain", 1024, "range") else value
+    assert reasons(analyse(times)) == {("after", "plain", 1024, "range"): "not explained"}
+
+
+def test_the_session_reason_is_measured_against_the_rule_and_not_against_the_measurement():
+    # Check finite takes 1.6 times its prediction everywhere at 1024, and the change's range check lies 30 percent of
+    # the rule over it, which is 23 percent of the measurement. The rule still closes more than half of the miss.
+    def times(build, condition, side, step):
+        value = predicted_ns(build, condition, side, step)
+        if side != 1024:
+            return value
+        if step == "finite":
+            return value * 16 // 10
+        return value * 208 // 100 if (build, condition) == ("after", "plain") else value
+    numbers = analyse(times)
+    entry = next(e for e in numbers["entries"] if (e["build"], e["condition"], e["side"], e["step"]) == ("after", "plain", 1024, "range"))
+    assert entry["measured"] - entry["session_rule"] < (entry["measured"] - entry["predicted"]) / 2
+    assert entry["reason"] == "not explained"
+    assert reasons(numbers)[("after", "plain", 1024, "finite")] == "session"
+
+
+def test_a_small_shift_of_the_build_before_the_change_does_not_carry_a_miss():
+    # Check finite moved by 1 percent. The rule then lands within 25 percent of a miss of 26, and closes little of it.
+    def times(build, condition, side, step):
+        value = predicted_ns(build, condition, side, step)
+        if side != 1024:
+            return value
+        if step == "finite":
+            return value * 101 // 100
+        return value * 126 // 100 if (build, condition) == ("after", "plain") else value
+    numbers = analyse(times)
+    entry = next(e for e in numbers["entries"] if e["miss"])
+    assert not report.missed(entry["measured"], entry["session_rule"])
+    assert reasons(numbers) == {("after", "plain", 1024, "range"): "not explained"}
+
+
+def test_the_session_rule_reads_the_plain_input_before_the_change():
+    # Only the fallback input before the change is slow, so nothing after the change can take the session as its reason.
+    def times(build, condition, side, step):
+        slow = step == "range" and side == 256 and (build, condition) in {("before", "fallback"), ("after", "fallback")}
+        return predicted_ns(build, condition, side, step) * (2 if slow else 1)
+    assert reasons(analyse(times)) == {("before", "fallback", 256, "range"): "not explained",
+                                       ("after", "fallback", 256, "range"): "not explained"}
+
+
+def test_a_missing_warm_sample_is_refused():
+    rows = [r for r in session_rows() if (r["block"], r["condition"], r["side"], r["iteration"]) != ("0", "plain", "32", "20")]
+    with pytest.raises(SystemExit, match="expected 80 warm samples"):
+        report.analyse({"receipt": {}, "protocol": PROTOCOL, "forecast": FORECAST, "rows": rows})
+
+
+def test_the_answers_give_the_verdict_and_every_miss():
+    text = report.answers(analyse())
+    assert text.startswith("faster by the protocol's rule: yes") and "24 predictions: 24 within 25%" in text and "missed" not in text
 
     def times(build, condition, side, step):
-        return 200 if (build, condition, side, step) == ("after", "plain", 32, "range") else predicted_ns(build, condition, side, step)
-    numbers = report.analyse({"receipt": {}, "protocol": PROTOCOL, "forecast": small, "rows": session_rows(times)})
-    assert reasons(numbers) == {("after", "plain", 32, "range"): "under 1 us"}
+        return predicted_ns("before", condition, side, step)
+    text = report.answers(analyse(times))
+    assert text.startswith("faster by the protocol's rule: no")
+    assert text.count("  missed after ") == 6 and "24 predictions: 18 within 25%, 0 session, 6 not explained" in text
 
 
 def test_one_size_that_is_not_faster_makes_the_answer_no():
@@ -111,7 +164,10 @@ def kept(tmp_path):
     lines = [",".join(runner.EVIDENCE_COLUMNS)] + [",".join(r[c] for c in runner.EVIDENCE_COLUMNS) for r in session_rows()]
     data = ("\n".join(lines) + "\n").encode("utf-8")
     (tmp_path / report.SAMPLES).write_bytes(data)
-    receipt = {"status": "passed", "protocol_sha256": runner.sha256(runner.lf_bytes(runner.PROTOCOL)),
+    receipt = {"status": "passed", "evidence_name": "range-check", "desktop_load_confirmed": True,
+               "builds": {name: {"header_blob": PROTOCOL["builds"][name]["header_blob"]} for name in ("before", "after")},
+               "blocks": [{"block": i, "build": b, "exit_code": 0} for i, b in enumerate(PROTOCOL["blocks"])],
+               "protocol_sha256": runner.sha256(runner.lf_bytes(runner.PROTOCOL)),
                "forecast_sha256": runner.sha256(runner.lf_bytes(runner.FORECAST)), "csv_sha256": runner.sha256(data)}
     (tmp_path / report.RECEIPT).write_text(json.dumps(receipt), encoding="utf-8")
     return tmp_path
@@ -156,9 +212,20 @@ def test_a_changed_protocol_or_forecast_is_refused(kept, name, message):
         report.load(kept)
 
 
-def test_a_failed_session_is_refused(kept):
+@pytest.mark.parametrize("change, message", [
+    (lambda r: r.update(status="failed"), "did not pass"),
+    (lambda r: r.update(interrupted="KeyboardInterrupt"), "did not pass"),
+    (lambda r: r.update(desktop_load_confirmed=False), "did not pass"),
+    (lambda r: r.update(evidence_name="another"), "another session"),
+    (lambda r: r["builds"]["after"].update(header_blob=r["builds"]["before"]["header_blob"]), "another header"),
+    (lambda r: r["blocks"].pop(), "a block"),
+    (lambda r: r["blocks"][3].update(exit_code=1), "a block"),
+    (lambda r: r["blocks"][3].update(problem="exit code 1"), "a block"),
+    (lambda r: r["blocks"].append({"problem": "the after tree changed"}), "a block"),
+])
+def test_a_receipt_that_does_not_vouch_for_a_whole_session_is_refused(kept, change, message):
     receipt = json.loads((kept / report.RECEIPT).read_text(encoding="utf-8"))
-    receipt["status"] = "failed"
+    change(receipt)
     (kept / report.RECEIPT).write_text(json.dumps(receipt), encoding="utf-8")
-    with pytest.raises(SystemExit, match="did not pass"):
+    with pytest.raises(SystemExit, match=message):
         report.load(kept)

@@ -10,17 +10,17 @@ A prediction misses when the measured median lies more than 25 percent of the pr
 from it. Each miss gets one reason, by rules committed before the first sample. A reason
 names what carries a miss, never a cause:
 
-under 1 us: the prediction and the measurement both lie under 1 us, fewer than ten steps of
-the clock's 100 ns.
-session: the forecast's own rule, fed with this session's plain medians of the build before
-the change in place of the published ones, lands within 25 percent of the measurement. The
-miss is then carried by a difference between the split session and this one, which is also a
-different program. For the plain input before the change this rule is the measurement itself,
-so a miss there over 1 us always takes this reason.
+session: the forecast's own rule is fed with this session's plain medians of the build
+before the change in place of the published ones. The reason applies when the measured
+median lies within 25 percent of the value the rule then gives, and that value lies closer
+to the measurement than half the distance of the prediction. Most of the miss then comes
+with the change from the split session to this one, which is also a different program. For
+the plain input before the change the rule gives the measurement itself, so a miss there
+always takes this reason.
 not explained: anything else.
 
-A miss takes the first of these that fits, in this order. Every comparison is made in exact
-fractions of the decimals the files hold.
+Every comparison that decides a miss or a reason is made in exact fractions of the decimals
+the files hold.
 """
 import argparse
 import csv
@@ -35,8 +35,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import run_range_check  # noqa: E402
 
 MISS = Fraction(1, 4)
-UNDER_MS = Fraction(1, 1000)
-REASONS = ("under 1 us", "session", "not explained")
+REASONS = ("session", "not explained")
 RECEIPT = "docs/evidence/range-check-execution.json"
 SAMPLES = "docs/evidence/range-check.csv"
 
@@ -58,8 +57,17 @@ def load(root=ROOT):
     require(run_range_check.sha256(run_range_check.lf_bytes(forecast_path)) == receipt["forecast_sha256"],
             "the range check forecast changed after its run")
     require(run_range_check.sha256(samples) == receipt["csv_sha256"], "retained samples changed: range-check.csv")
-    require(receipt["status"] == "passed", "the range check session did not pass")
     protocol = json.loads(protocol_path.read_text(encoding="utf-8"))
+    require(receipt["status"] == "passed" and "interrupted" not in receipt and receipt["desktop_load_confirmed"] is True,
+            "the range check session did not pass")
+    require(receipt["evidence_name"] == protocol["evidence_name"], "the receipt belongs to another session")
+    for name in ("before", "after"):
+        require(receipt["builds"][name]["header_blob"] == protocol["builds"][name]["header_blob"],
+                f"the {name} build ran another header than the protocol names")
+    blocks = receipt["blocks"]
+    require([(b.get("block"), b.get("build")) for b in blocks] == list(enumerate(protocol["blocks"]))
+            and all(type(b["exit_code"]) is int and b["exit_code"] == 0 and "problem" not in b for b in blocks),
+            "a block of the range check session did not pass")
     rows = list(csv.DictReader(samples.decode("utf-8").splitlines()))
     plan = run_range_check.plan(protocol)
     expected = [(str(index), build, condition, str(side), str(iteration), str(selected))
@@ -99,12 +107,8 @@ def analyse(data):
         session_rule = rules[prediction["from"]](side)
         reason = ""
         if missed(measured, predicted):
-            if predicted < UNDER_MS and measured < UNDER_MS:
-                reason = "under 1 us"
-            elif not missed(measured, session_rule):
-                reason = "session"
-            else:
-                reason = "not explained"
+            closer = abs(measured - session_rule) < abs(measured - predicted) / 2
+            reason = "session" if closer and not missed(measured, session_rule) else "not explained"
         entries.append({"build": build, "condition": condition, "side": side, "step": step, "from": prediction["from"],
                         "predicted": predicted, "measured": measured, "error": measured / predicted - 1,
                         "miss": bool(reason), "reason": reason, "session_rule": session_rule})
