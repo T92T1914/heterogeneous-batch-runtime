@@ -1,6 +1,6 @@
 # Heterogeneous Batch Runtime
 
-Heterogeneous Batch Runtime is a small native runtime that compares three numerical workloads across CPU and GPU execution. The first implementation provides C++20 scalar references, optimized CPU paths and a narrow Python interface. The workloads expose different costs: masked reduction, tiled histogram counts and a 3 by 3 image stencil.
+Heterogeneous Batch Runtime is a small native runtime for comparing three numerical workloads across CPU and GPU execution. The first implementation provides C++20 scalar references, optimized CPU paths and a narrow Python interface. The workloads expose different costs: masked reduction, tiled histogram counts and a 3 by 3 image stencil.
 
 The runtime keeps submitted work alive until it actually finishes. Cancelling a running operation records a request. It does not pretend that the operation stopped or that its storage can already be reused.
 
