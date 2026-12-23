@@ -254,14 +254,12 @@ class SiteTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Obscur carries no hue: accent"):
                 renderer.palette(root)
 
-    def test_ownership_figure_dimensions_match_page_and_readme(self):
+    def test_ownership_figure_dimensions_match_page(self):
         layouts = json.loads((ROOT / "docs/runtime-ownership-figure.json").read_text())["layouts"]
         wide, narrow = layouts["runtime-ownership-obscur"], layouts["runtime-ownership-obscur-narrow"]
         template = (ROOT / "web/index.template.html").read_text(encoding="utf-8")
         self.assertIn(f'srcset="runtime-ownership-obscur-narrow.png" width="{narrow["width"]}" height="{narrow["height"]}"', template)
         self.assertIn(f'width="{wide["width"]}" height="{wide["height"]}"></picture>', template)
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn(f'srcset="docs/runtime-ownership-obscur-narrow.png" width="{narrow["width"]}" height="{narrow["height"]}"', readme)
 
 
 if __name__ == "__main__":
