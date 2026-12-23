@@ -46,6 +46,19 @@ jobs:
           cmake -S . -B build/python-boundary -DCMAKE_BUILD_TYPE=Release -DHBR_PYTHON=ON -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
           cmake --build build/python-boundary --config Release --parallel 1 --target _array_boundary_test _host_cuda_binding_test
           ctest --test-dir build/python-boundary -C Release -R python_array_boundary --output-on-failure
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          # The native job runs the same checks on 3.11. sum() of floats changed in 3.12.
+          python-version: '3.13'
+      - run: python tools/validate_evidence.py
+      - run: python tools/report_reuse.py --check
+      - run: python tools/cost_model.py --check
   sanitizer:
     runs-on: ubuntu-latest
     steps:

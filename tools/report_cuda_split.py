@@ -198,7 +198,7 @@ def analyse(data):
                 return {"check finite": finite, "check input, the range check alone": whole - finite,
                         "check finite and check input": whole}[measure]
             if measure == "complete call":
-                return calls[("probe", cell)] - sum(probe(cell, n) for n in forecast_cuda_split.CONTEXT_DROPPED)
+                return calls[("probe", cell)] - report_cuda_probe.add(probe(cell, n) for n in forecast_cuda_split.CONTEXT_DROPPED)
             return probe(cell, measure)
         return measured, session_rule
 
@@ -234,7 +234,7 @@ def analyse(data):
             cell = (*condition, side)
             context[cell] = {"probe": calls[("probe", cell)], "context": calls[("context", cell)],
                              "allocation": probe(cell, "cudaMalloc") + probe(cell, "cudaFree"),
-                             "dropped": sum(probe(cell, n) for n in forecast_cuda_split.CONTEXT_DROPPED),
+                             "dropped": report_cuda_probe.add(probe(cell, n) for n in forecast_cuda_split.CONTEXT_DROPPED),
                              "probe_copy": probe(cell, COPY), "context_copy": step("context", cell, COPY),
                              "wait_copy": step("wait", cell, COPY), "wait": step("wait", cell, WAIT),
                              "near_copy": within(step_exact("context", cell, COPY), step_exact("wait", cell, COPY)),
