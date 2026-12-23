@@ -14,7 +14,7 @@ without JavaScript. Wide tables scroll within labelled regions that take keyboar
 ## Data and regeneration
 
 `web/source-pins.json` identifies 22 retained input files. Twenty one come from
-source `bd29ccd4e08adb55ff06f0d042f38a074b8d2185`. The copied theme token file,
+source `f656844aa34d95962211a8de99d4234c959ba89b`. The copied theme token file,
 `web/theme-tokens.json`, comes from the theme revision named under Appearance
 and accessibility. The
 generator rejects changed input bytes before calculating a table.
