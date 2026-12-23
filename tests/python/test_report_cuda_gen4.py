@@ -303,8 +303,8 @@ def test_validator_fails_on_a_changed_readme_sentence(tmp_path, old, new):
 
 
 def test_the_page_does_not_depend_on_how_sum_rounds(monkeypatch):
-    # sum() of floats compensates for rounding since Python 3.12. Standing in for it on any version,
-    # this fails when a printed value again comes from sum().
+    # sum() of floats compensates for rounding since Python 3.12. This puts such a sum in its place on
+    # any version and fails when the difference reaches the page, the check table or a README sentence.
     def compensated(values):
         values = list(values)
         return math.fsum(values) if any(isinstance(v, float) for v in values) else sum(values)
@@ -314,3 +314,6 @@ def test_the_page_does_not_depend_on_how_sum_rounds(monkeypatch):
     page, table = report.outputs()
     assert page == (ROOT / report.PAGE).read_text(encoding="utf-8")
     assert table == (ROOT / report.TABLE).read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    data = report.load()
+    assert all(sentence in readme for sentence in report.readme_sentences(data, report.compare(data)))

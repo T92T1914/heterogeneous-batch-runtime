@@ -441,7 +441,7 @@ def readme_sentences(data, entries):
     misses = sum(e["forecasts"][v]["miss"] for e in entries for v in VARIANTS)
     numbers = data["probe_numbers"]
     a_call = numbers["call_fit"][0]
-    a_steps = sum(a for a, _ in numbers["step_fits"].values())
+    a_steps = report_cuda_probe.add(a for a, _ in numbers["step_fits"].values())
     copy = numbers["step_fits"][report_cuda_probe.NAMED_STEPS[0]][0] / a_steps
     return (f"A [forecast committed before a second CUDA run at generation 4](docs/cuda-gen4-results.md) predicted "
             f"the uploads better with its terms per byte scaled by the ratio the pinned runs measured, and {misses} "
