@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "target": "docs/range-check-protocol.json",
+  "written_before": "the first sample of that session. The commit that adds this file is older than the session, which the session's receipt records by revision",
+  "predicts": "the median of the warm samples of check finite or the range check on the host clock, for one build, input and size, in milliseconds",
+  "miss_line": 0.25,
+  "source_session": {
+    "page": "docs/cuda-split-results.md",
+    "build": "wait",
+    "receipt": "docs/evidence/cuda-split-execution.json",
+    "source": "1e2e61f502ff98be2a7e33fb6375a6f4001fa3ce",
+    "protocol_commit": "b2e5eef94ba7f8851aa901837d09b43a3757b0ba",
+    "steps_sha256": "b6caf8d8df68d2a65f64a6e49bad8fe77f37e39cb0079b539dc821d830d60f25"
+  },
+  "published_ms": {
+    "32": {
+      "check finite": 0.0017,
+      "range check": 0.0035
+    },
+    "256": {
+      "check finite": 0.093,
+      "range check": 0.18775
+    },
+    "1024": {
+      "check finite": 1.4893,
+      "range check": 2.9629
+    }
+  },
+  "rules": {
+    "check finite": "the published check finite of the wait build at the same size, the same loop over the same values",
+    "range check": "the published range check of the wait build at the same size, the loop the split session timed",
+    "check finite plus range check": "the sum of those two, because the first pass reads every block and the loop then runs as before"
+  },
+  "predictions": [
+    {
+      "build": "before",
+      "condition": "plain",
+      "side": 32,
+      "step": "finite",
+      "predicted_ms": 0.0017,
+      "from": "check finite"
+    },
+    {
+      "build": "before",
+      "condition": "plain",
+      "side": 32,
+      "step": "range",
+      "predicted_ms": 0.0035,
+      "from": "range check"
+    },
+    {
+      "build": "before",
+      "condition": "plain",
+      "side": 256,
+      "step": "finite",
+      "predicted_ms": 0.093,
+      "from": "check finite"
+    },
+    {
+      "build": "before",
+      "condition": "plain",
+      "side": 256,
+      "step": "range",
+      "predicted_ms": 0.18775,
+      "from": "range check"
+    },
+    {
+      "build": "before",
+      "condition": "plain",
+      "side": 1024,
+      "step": "finite",
+      "predicted_ms": 1.4893,
+      "from": "check finite"
+    },
+    {
+      "build": "before",
+      "condition": "plain",
+      "side": 1024,
+      "step": "range",
+      "predicted_ms": 2.9629,
+      "from": "range check"
+    },
+    {
+      "build": "before",
+      "condition": "fallback",
+      "side": 32,
+      "step": "finite",
+      "predicted_ms": 0.0017,
+      "from": "check finite"
+    },
+    {
+      "build": "before",
+      "condition": "fallback",
+      "side": 32,
+      "step": "range",
+      "predicted_ms": 0.0035,
+      "from": "range check"
+    },
+    {
+      "build": "before",
+      "condition": "fallback",
+      "side": 256,
+      "step": "finite",
+      "predicted_ms": 0.093,
+      "from": "check finite"
+    },
+    {
+      "build": "before",
+      "condition": "fallback",
+      "side": 256,
+      "step": "range",
+      "predicted_ms": 0.18775,
+      "from": "range check"
+    },
+    {
+      "build": "before",
+      "condition": "fallback",
+      "side": 1024,
+      "step": "finite",
+      "predicted_ms": 1.4893,
+      "from": "check finite"
+    },
+    {
+      "build": "before",
+      "condition": "fallback",
+      "side": 1024,
+      "step": "range",
+      "predicted_ms": 2.9629,
+      "from": "range check"
+    },
+    {
+      "build": "after",
+      "condition": "plain",
+      "side": 32,
+      "step": "finite",
+      "predicted_ms": 0.0017,
+      "from": "check finite"
+    },
+    {
+      "build": "after",
+      "condition": "plain",
+      "side": 32,
+      "step": "range",
+      "predicted_ms": 0.0017,
+      "from": "check finite"
+    },
+    {
+      "build": "after",
+      "condition": "plain",
+      "side": 256,
+      "step": "finite",
+      "predicted_ms": 0.093,
+      "from": "check finite"
+    },
+    {
+      "build": "after",
+      "condition": "plain",
+      "side": 256,
+      "step": "range",
+      "predicted_ms": 0.093,
+      "from": "check finite"
+    },
+    {
+      "build": "after",
+      "condition": "plain",
+      "side": 1024,
+      "step": "finite",
+      "predicted_ms": 1.4893,
+      "from": "check finite"
+    },
+    {
+      "build": "after",
+      "condition": "plain",
+      "side": 1024,
+      "step": "range",
+      "predicted_ms": 1.4893,
+      "from": "check finite"
+    },
+    {
+      "build": "after",
+      "condition": "fallback",
+      "side": 32,
+      "step": "finite",
+      "predicted_ms": 0.0017,
+      "from": "check finite"
+    },
+    {
+      "build": "after",
+      "condition": "fallback",
+      "side": 32,
+      "step": "range",
+      "predicted_ms": 0.0052,
+      "from": "check finite plus range check"
+    },
+    {
+      "build": "after",
+      "condition": "fallback",
+      "side": 256,
+      "step": "finite",
+      "predicted_ms": 0.093,
+      "from": "check finite"
+    },
+    {
+      "build": "after",
+      "condition": "fallback",
+      "side": 256,
+      "step": "range",
+      "predicted_ms": 0.28075,
+      "from": "check finite plus range check"
+    },
+    {
+      "build": "after",
+      "condition": "fallback",
+      "side": 1024,
+      "step": "finite",
+      "predicted_ms": 1.4893,
+      "from": "check finite"
+    },
+    {
+      "build": "after",
+      "condition": "fallback",
+      "side": 1024,
+      "step": "range",
+      "predicted_ms": 4.4522,
+      "from": "check finite plus range check"
+    }
+  ]
+}
