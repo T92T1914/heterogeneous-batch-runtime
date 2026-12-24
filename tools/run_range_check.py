@@ -199,17 +199,16 @@ def compiler(build, cache):
     return f"{found['CMAKE_CXX_COMPILER_ID']} {found['CMAKE_CXX_COMPILER_VERSION']}"
 
 
-def build_benchmark(tree):
-    """Build hbr_range_check_bench in the tree's build folder and return it with its compiler and settings."""
+def build_benchmark(tree, target="hbr_range_check_bench"):
+    """Build one benchmark in the tree's build folder and return it with its compiler and settings."""
     build = tree / "build"
     cache = cmake_cache(build)
     if Path(cache.get("CMAKE_HOME_DIRECTORY", "")).resolve() != tree.resolve():
         raise ValueError(f"{build} was not configured from {tree}")
     settings, multi = build_settings(cache)
-    subprocess.run(["cmake", "--build", str(build), "--config", "Release", "--target", "hbr_range_check_bench",
+    subprocess.run(["cmake", "--build", str(build), "--config", "Release", "--target", target,
                     "--parallel", "2"], check=True, capture_output=True, text=True)
-    binary = (build / "Release" if multi else build) / ("hbr_range_check_bench.exe" if sys.platform == "win32"
-                                                        else "hbr_range_check_bench")
+    binary = (build / "Release" if multi else build) / (f"{target}.exe" if sys.platform == "win32" else target)
     if not binary.exists():
         raise ValueError(f"no {binary.name} where the {settings['CMAKE_GENERATOR']} generator puts it")
     return binary, compiler(build, cache), settings

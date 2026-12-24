@@ -60,6 +60,9 @@ target_link_libraries(hbr_bench PRIVATE hbr)
 # The two host checks of masked reduce alone, timed before and after a change to the range check.
 add_executable(hbr_range_check_bench tools/range_check_benchmark.cpp)
 target_link_libraries(hbr_range_check_bench PRIVATE hbr)
+# Check finite, timed before and after a change to it, with the range check after it.
+add_executable(hbr_finite_check_bench tools/finite_check_benchmark.cpp)
+target_link_libraries(hbr_finite_check_bench PRIVATE hbr)
 if(HBR_CUDA)
   enable_language(CUDA)
   find_package(CUDAToolkit REQUIRED)

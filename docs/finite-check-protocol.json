@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "purpose": "Find out whether check finite, the test for NaN and infinity that opens masked reduce and the stencil in the CPU, CUDA and SYCL paths, can run faster while it raises exactly the error it raises today, with the same message, on exactly the same inputs. The range check session of December 24, 2026 left it the larger of the two input checks of masked reduce, 1621.0 us against 459.5 us for the range check at 1024 by 1024. One candidate is fixed below by its git blob before any sample, and every prediction is in docs/evidence/finite-check-forecast.json, written from that published session before any sample",
+  "evidence_name": "finite-check",
+  "benchmark": {
+    "target": "hbr_finite_check_bench",
+    "source": "tools/finite_check_benchmark.cpp",
+    "command": "hbr_finite_check_bench --run",
+    "columns": "condition,side,iteration,finite_ns,range_ns",
+    "timing": "three reads of std::chrono::steady_clock around each pair of checks: before check finite, after it and after detail::reduction_range. finite_ns is the first interval and range_ns the second, in whole nanoseconds. The range check does not run on the rejected input, and its field is empty there. The first interval holds the throw and the catch when the check rejects its input. No interval holds the comparison of the two shapes, an allocation of the values or any CUDA call",
+    "calibration": "before the first sample each block names the check it was built with and reads the clock 100000 times, and it writes the mean cost of one read and the smallest step it saw to its standard error, which the runner keeps in the receipt"
+  },
+  "inputs": {
+    "plain": "the values and the mask tools/cuda_benchmark.cpp gives masked reduce: value i is (i mod 1009) / 1009 - 0.5 and mask byte i is 1 when i is not a multiple of three",
+    "rejected": "the plain input with NaN at index 0. The old check reads one value and throws. The candidate reads its whole first group of 4096 values, or all 1024 at 32 by 32, and then throws. No other place for the first bad value makes the candidate read more values that the old check would have skipped"
+  },
+  "builds": {
+    "before": {
+      "header_blob": null,
+      "role": "a tree without include/hbr/detail/finite.hpp. The benchmark then times its own copy of the loop in src/cuda.cu, which calls std::isfinite on each value and throws at the first one that is not finite. src/kernels.cpp and src/sycl.cpp hold the same loop"
+    },
+    "after": {
+      "header_blob": "fa07dc515ce9139f66c88817820551016d3f3b77",
+      "role": "the candidate, include/hbr/detail/finite.hpp. detail::finite reads the values as 64 bit integers in groups of 4096, clears the sign bit, adds one to the exponent field, ORs the sums of a group together and throws after the group when bit 63 is set, which happens exactly when a value of the group is NaN or infinity. The first pass of the range check has the same shape: groups of 4096 with no exit inside a group"
+    }
+  },
+  "candidate_reason": "the candidate was chosen from the assembly MSVC 19.44.35228.0 writes at the Release flags, before any sample. For the old loop it calls the C runtime function _dclass once for each value. A test in the form the first pass uses, a comparison with DBL_MAX, compiles to one value at a time, and the integer form compiles to two values in each register. The integer form also sets no floating point status flag on a NaN, which a comparison does",
+  "instructions_for_four_values": {
+    "check finite after the change": 13,
+    "first pass of the range check": 44,
+    "read_from": "the innermost loops in the assembly of tools/finite_check_benchmark.cpp built with the candidate at /O2 /Ob2 /DNDEBUG with /FAs added. Both loops take four values in each turn. The forecast uses these counts, and they were read before anything was timed"
+  },
+  "same_source": "the before and after trees hold the same blobs of tools/finite_check_benchmark.cpp and include/hbr/detail/validation.hpp, and the benchmark includes no other file of the repository but the candidate header where it exists, so the two programs differ by that header alone. Both are built in Release with the same compiler, generator, compiler and linker flags, runtime library and interprocedural optimization setting and no sanitizer, which the runner checks and the receipt names. The runs also start only when each program, asked with --name before anything is timed, names the check its build should hold, and only when both trees hold the same runner and the same scripts of the forecast and the analysis",
+  "blocks": [
+    "before",
+    "after",
+    "after",
+    "before",
+    "before",
+    "after",
+    "after",
+    "before"
+  ],
+  "block_reason": "four blocks of each build in an order fixed before any sample. The order before, after, after, before is the same read forwards and backwards, and it runs twice, so a slow drift over the session falls on both builds alike",
+  "square_sides": [
+    32,
+    256,
+    1024
+  ],
+  "conditions": [
+    "plain",
+    "rejected"
+  ],
+  "iterations": 21,
+  "rows_per_block": 126,
+  "run": "each block is one process that runs the three sizes in order, and at each size the plain input and then the rejected input, 21 times each",
+  "warm_iterations": "iterations 1 to 20 of every block, so 80 warm samples of each step, input and size for each build. Iteration 0 is kept and left out of every result, as on the earlier pages",
+  "statistics": "the median and the quartiles of a set of warm samples are statistics.quantiles(samples, n=4, method=\"inclusive\") in Python, taken over the whole nanoseconds the benchmark writes",
+  "clock": "std::chrono::steady_clock. Each block's clock step is in the receipt, and a check shorter than one step can read as zero, which is kept as it reads. At 32 by 32 the prediction for the candidate is under two steps of the 100 ns the earlier session saw, so that median can only say how many steps it took",
+  "forecast": {
+    "file": "docs/evidence/finite-check-forecast.json",
+    "script": "python tools/forecast_finite_check.py --write writes it, and the same script with no argument checks it, from the retained range check session, which tools/report_range_check.py checks against its receipt first. A test in tests/python/test_run_finite_check.py fails if the file and the script disagree, and the runner refuses to start while they do",
+    "rule": "every prediction is a median of warm samples in milliseconds for one build, size and step of the plain input, and it misses when it lies more than 25 percent of the prediction from the measured median, compared in exact fractions. The rejected input has no prediction, because no published session timed a check that throws. tools/report_finite_check.py gives each miss one reason by rules committed with this protocol"
+  },
+  "faster": "the candidate counts as faster only if, on the plain input, the after build's check finite median is below the before build's at all three sizes, and at 1024 by 1024 the after build's upper quartile is below the before build's lower quartile. The rejected input is reported with every number and decides nothing",
+  "errors": "the candidate keeps the error only if, at the after revision, every contract test is unchanged from the before revision and passes, tests/native.cpp, tests/python/test_contract.py, tests/cuda.cpp and the SYCL tests among them, and the new test tests/finite_check.cpp passes. That test compares the type and message detail::finite raises with what the old loop raises on every input it builds: lengths around the group length with each kind of bad value in turn at the first, middle and last index of the input and on both sides of a group's edge, every exponent with both signs and three fractions, random bit patterns, and random lengths with none, one or several bad values. It also checks that detail::finite leaves the floating point status flags clear on a quiet NaN, a signaling NaN and infinity",
+  "load": {
+    "rule": "the session goes ahead on a working desktop with no game running. The runner starts the first block only after three readings in a row under 30 percent, eight seconds apart, and gives up without a sample after 60 readings",
+    "readings": "the runner reads LoadPercentage of Win32_Processor through PowerShell before the first block and after every block and keeps every reading in the receipt, the ones it waited on among them, and a reading that fails as its error. The reading is the processor's load averaged over about one second, not a reading taken during a sample",
+    "label": "every published result is labeled as measured on a working desktop, with the range of the readings before the first block and after each one stated beside it"
+  },
+  "preconditions": [
+    "the protocol and the forecast merged into main before collection, in the history of both trees",
+    "both trees clean under src, include, tools, tests, CMakeLists.txt and docs, with the header blobs this protocol names",
+    "tests/finite_check.cpp and every contract test passing in the after tree on the measuring computer",
+    "no game running, checked privately by the person who starts the run",
+    "no other build, benchmark or GPU job recorded on this computer when the run starts"
+  ],
+  "environment": "record the processor name, both commits, the header, benchmark, range check and CMakeLists.txt blobs, both binary SHA-256 values, which are read again after the last block and must not have changed, the compiler as CMake recorded it, the generator, flags and sanitizer settings of the two builds and the start and end of the session in UTC. No clock, power plan or scheduling setting is changed, and the runner writes no setting",
+  "limits": {
+    "measurement_timeout_seconds": 120,
+    "quiet_percent": 30,
+    "quiet_readings": 3,
+    "quiet_pause_seconds": 8,
+    "quiet_attempts": 60
+  },
+  "claims_nothing_about": [
+    "the complete call of any workload on the CPU, CUDA or SYCL path, which run this check inside other work",
+    "any other processor, compiler, operating system or desktop load. GCC and Clang compile both forms in their own way",
+    "a cause for any difference from the published range check session"
+  ],
+  "decision": "retain every block and every sample, including a block that fails and a prediction that misses. If the candidate is faster and keeps the error, it replaces the loop in src/kernels.cpp, src/cuda.cu and src/sycl.cpp in its own pull request with the samples of both builds, their receipt, a results page and a validator block. If it is not faster, nothing in the code moves. The samples are kept all the same, with a results page that says so",
+  "failure": "once the first block has started, a block that fails, a timeout or an interrupt still leaves the samples so far and a receipt marked failed, so no attempt goes unrecorded. A block that exits with an error or writes rows out of the plan keeps its problem and its raw output in the receipt. An interrupt, a timeout and a program that does not start are kept as the type of the error with its timeout or exit code, never its message, which can hold local paths. A failed session keeps its files, and another attempt needs a new evidence name committed to this protocol before it starts",
+  "historical_evidence": "leave every earlier protocol, result file and receipt unchanged. An earlier page changes only where it would otherwise describe code that is no longer there, or to link the results page of this session"
+}
