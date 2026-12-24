@@ -1,7 +1,7 @@
 #include "hbr/kernels.hpp"
+#include "hbr/detail/finite.hpp"
 #include "hbr/detail/validation.hpp"
 #include <algorithm>
-#include <cmath>
 #include <limits>
 #include <stdexcept>
 #include <thread>
@@ -42,10 +42,6 @@ void validate_options(Options options) {
     if (options.backend != Backend::scalar && options.backend != Backend::optimized)
         throw std::invalid_argument("unknown backend");
 }
-void finite(std::span<const double> values) {
-    for (double value : values)
-        if (!std::isfinite(value)) throw std::invalid_argument("input values must be finite");
-}
 template<class F> void parallel(std::size_t count, std::size_t requested, F fn) {
     const auto threads = std::min(count, requested);
     if (threads < 2) { if (count) fn(0, count, 0); return; }
@@ -70,7 +66,7 @@ double reduce_scalar(const double* values, const std::uint8_t* mask, std::size_t
 double masked_reduce(std::span<const double> values, std::span<const std::uint8_t> mask, Options options) {
     validate_options(options);
     if (values.size() != mask.size()) throw std::invalid_argument("mask and values have different sizes");
-    finite(values);
+    detail::finite(values);
     detail::reduction_range(values, mask);
     if (values.empty()) return 0.0;
     if (options.backend == Backend::scalar) return reduce_scalar(values.data(), mask.data(), values.size());
@@ -138,7 +134,7 @@ std::vector<std::uint64_t> tile_histogram(std::span<const std::uint8_t> image,
 std::vector<double> stencil3x3(std::span<const double> image, std::size_t rows, std::size_t cols, Options options) {
     validate_options(options);
     if (product(rows, cols) != image.size()) throw std::invalid_argument("image shape differs from buffer size");
-    finite(image);
+    detail::finite(image);
     std::vector<double> result(image.begin(), image.end());
     if (rows < 3 || cols < 3) return result;
 #ifdef HBR_HAS_AVX2

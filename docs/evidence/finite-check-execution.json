@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "evidence_name": "finite-check",
+  "status": "passed",
+  "started_utc": "2026-12-24T16:20:10+00:00",
+  "finished_utc": "2026-12-24T16:20:22+00:00",
+  "protocol_sha256": "7c363dffb26377212a2b1a78f01ba1eb6e50cb57bce1b493ad5cf27d2e63ca17",
+  "forecast_sha256": "ab0161158eab986a186db66c3d254686fb5b5e6164a04cf3935e691f7787d5a9",
+  "protocol_commit": "93a3c74bdfff4e8708d43d988b63d4bafa4680ae",
+  "benchmark_blob": "4ce903c0bf4d8ff8ed46eecb32a736fa5827c052",
+  "range_header_blob": "c93640845ea4f54ffeb6bc65140554753ecc2ac5",
+  "builds": {
+    "before": {
+      "commit": "93a3c74bdfff4e8708d43d988b63d4bafa4680ae",
+      "header_blob": null,
+      "cmake_blob": "6a26dae32798aee647dd644c1653db9d9174b9ac",
+      "binary_sha256": "8c243023cec3e1998abdaa2bc0342363e2dfc23acffae68d36bc2fcbb06d6e51"
+    },
+    "after": {
+      "commit": "7bde1db0710d26f4bb6464f0a25d2652d28bc44e",
+      "header_blob": "fa07dc515ce9139f66c88817820551016d3f3b77",
+      "cmake_blob": "7e18d576b27cb9f48136a0f623e4f87a0325f304",
+      "binary_sha256": "cfebd0f6408643f49755aabe679d96f4e729df477c853a6a1e91508492e9a21c"
+    }
+  },
+  "compiler": "MSVC 19.44.35228.0",
+  "build_settings": {
+    "CMAKE_GENERATOR": "Visual Studio 17 2022",
+    "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /EHsc",
+    "CMAKE_CXX_FLAGS_RELEASE": "/O2 /Ob2 /DNDEBUG",
+    "CMAKE_EXE_LINKER_FLAGS": "/machine:x64",
+    "CMAKE_EXE_LINKER_FLAGS_RELEASE": "/INCREMENTAL:NO",
+    "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "",
+    "CMAKE_MSVC_RUNTIME_LIBRARY": "",
+    "HBR_SANITIZERS": "OFF",
+    "HBR_THREAD_SANITIZER": "OFF"
+  },
+  "processor": "AMD Ryzen 7 7800X3D 8-Core Processor",
+  "desktop_load_confirmed": true,
+  "quiet_readings": [
+    {
+      "attempt": 0,
+      "load_percent": 12
+    },
+    {
+      "attempt": 1,
+      "load_percent": 9
+    },
+    {
+      "attempt": 2,
+      "load_percent": 20
+    }
+  ],
+  "loads": [
+    {
+      "before_block": 0,
+      "load_percent": 14
+    },
+    {
+      "after_block": 0,
+      "load_percent": 17
+    },
+    {
+      "after_block": 1,
+      "load_percent": 4
+    },
+    {
+      "after_block": 2,
+      "load_percent": 11
+    },
+    {
+      "after_block": 3,
+      "load_percent": 15
+    },
+    {
+      "after_block": 4,
+      "load_percent": 16
+    },
+    {
+      "after_block": 5,
+      "load_percent": 14
+    },
+    {
+      "after_block": 6,
+      "load_percent": 21
+    },
+    {
+      "after_block": 7,
+      "load_percent": 11
+    }
+  ],
+  "blocks": [
+    {
+      "block": 0,
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 16.698,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 1,
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 16.866,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 2,
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 16.735,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 3,
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 16.903,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 4,
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 16.836,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 5,
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 16.781,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 6,
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 16.793,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 7,
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 16.854,
+      "clock_step_ns": 100.0
+    }
+  ],
+  "csv_sha256": "d4ce33ab70d8fb920b52dfa6265b48f2f32122ed09a605678eda164404468c2a"
+}

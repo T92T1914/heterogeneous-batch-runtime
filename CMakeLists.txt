@@ -54,10 +54,15 @@ if(BUILD_TESTING)
   target_link_libraries(hbr_range_check_tests PRIVATE hbr)
   add_test(NAME range_check_equivalence COMMAND hbr_range_check_tests)
   set_tests_properties(range_check_equivalence PROPERTIES TIMEOUT 120)
+  add_executable(hbr_finite_check_tests tests/finite_check.cpp)
+  target_link_libraries(hbr_finite_check_tests PRIVATE hbr)
+  add_test(NAME finite_check_equivalence COMMAND hbr_finite_check_tests)
+  set_tests_properties(finite_check_equivalence PROPERTIES TIMEOUT 120)
 endif()
 add_executable(hbr_bench tools/benchmark.cpp)
 target_link_libraries(hbr_bench PRIVATE hbr)
-# The two host checks of masked reduce alone, timed before and after a change to the range check.
+# The two host checks of masked reduce alone, timed before and after a change to the range check. The file keeps the
+# check finite loop that session timed, which src/cuda.cu has since replaced.
 add_executable(hbr_range_check_bench tools/range_check_benchmark.cpp)
 target_link_libraries(hbr_range_check_bench PRIVATE hbr)
 # Check finite, timed before and after a change to it, with the range check after it.

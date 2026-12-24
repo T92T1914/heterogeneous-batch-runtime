@@ -483,3 +483,38 @@ if (root / 'range-check-forecast-check.csv').read_text(encoding='utf-8') != rang
     raise ValueError('The range check table differs from the session and its forecast')
 print(f"{len(range_receipt['blocks'])} range check blocks with {len(range_check['rows'])} rows and 24 predictions beside "
       'their measurements: the hashes, the receipt, the timed header and benchmark, the page and the check table passed')
+
+# The finite check session under docs/finite-check-protocol.json: eight blocks that time check finite in
+# two builds that differ by one header alone, with the range check after it. The hashes of the samples and
+# of the receipt are pinned here with LF line ends as git keeps them. tools/report_finite_check.py refuses a
+# protocol, a forecast or samples the receipt does not vouch for, a block that did not pass, a program that
+# timed the other check and a row out of the plan, and it makes the results page and the check table. The
+# page says what the check does now and that all three paths call it, so the header and the benchmark must
+# still be the ones the session timed. Each path must call it for both inputs and may not name isfinite.
+FINITE_CHECK_SHA256 = {'finite-check.csv': 'd4ce33ab70d8fb920b52dfa6265b48f2f32122ed09a605678eda164404468c2a',
+                       'finite-check-execution.json': '13ea945ba8bfc36b4f66db62857e4dc2d5e364af2a93cfcb1398ad8d9eefaff1'}
+for name, expected in FINITE_CHECK_SHA256.items():
+    if hashlib.sha256((root / name).read_bytes().replace(b'\r\n', b'\n')).hexdigest() != expected:
+        raise ValueError(f'Retained evidence changed: {name}')
+spec = importlib.util.spec_from_file_location('report_finite_check', Path(__file__).resolve().parent / 'report_finite_check.py')
+report_finite_check = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(report_finite_check)
+finite_check = report_finite_check.load(root.parents[1])
+finite_receipt = finite_check['receipt']
+for path, blob in ((report_finite_check.run_finite_check.HEADER, finite_receipt['builds']['after']['header_blob']),
+                   (report_finite_check.run_finite_check.BENCHMARK, finite_receipt['benchmark_blob'])):
+    data = (root.parents[1] / path).read_bytes().replace(b'\r\n', b'\n')
+    if hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest() != blob:
+        raise ValueError(f'{path} is no longer the one the finite check session timed')
+for path in ('src/kernels.cpp', 'src/cuda.cu', 'src/sycl.cpp'):
+    source = re.sub(r'//[^\n]*|/\*.*?\*/', '', (root.parents[1] / path).read_text(encoding='utf-8'), flags=re.S)
+    if [source.count(f'detail::finite({name});') for name in ('values', 'image')] != [1, 1] or 'isfinite' in source:
+        raise ValueError(f'{path} no longer checks its input through detail::finite alone, which the finite check page says')
+finite_page, finite_table = report_finite_check.outputs(root.parents[1])
+if (root.parents[1] / report_finite_check.PAGE).read_text(encoding='utf-8') != finite_page:
+    raise ValueError('The finite check results page differs from the session and its forecast')
+if (root.parents[1] / report_finite_check.TABLE).read_text(encoding='utf-8') != finite_table:
+    raise ValueError('The finite check table differs from the session and its forecast')
+print(f"{len(finite_receipt['blocks'])} finite check blocks with {len(finite_check['rows'])} rows and 12 predictions beside "
+      'their measurements: the hashes, the receipt, the timed header and benchmark, the call sites, the page and the check '
+      'table passed')
