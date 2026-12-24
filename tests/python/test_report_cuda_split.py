@@ -90,6 +90,52 @@ def test_the_range_check_paragraph_reads_the_current_source(tmp_path):
     assert "699,050 of 1,048,576 elements" in page and "no code changed for this page" in page
 
 
+def old_header(header):
+    """The header as the session ran it: the loop's body in reduction_range itself, with no first pass."""
+    loop = report.function_body(header, "reduction_range_loop")
+    return ("#pragma once\nnamespace hbr::detail {\n" + loop.replace("inline void reduction_range_loop(", "inline void reduction_range(")
+            + "\n}\n}\n")
+
+
+def test_the_paragraph_names_the_renamed_loop_only_when_the_header_has_one(tmp_path):
+    root = range_check_sources(tmp_path)
+    header = (root / "include/hbr/detail/validation.hpp").read_text(encoding="utf-8")
+    assert report.range_check_reading(root)["renamed"] == ("inline void reduction_range_loop(" in header)
+    (root / "include/hbr/detail/validation.hpp").write_text(old_header(header), encoding="utf-8")
+    assert report.range_check_reading(root)["renamed"] is False
+    page = (ROOT / report.PAGE).read_text(encoding="utf-8")
+    assert ("renamed `detail::reduction_range_loop` with its body unchanged" in page) == ("inline void reduction_range_loop(" in header)
+
+
+@pytest.mark.parametrize("old, new", [
+    ("if (!reduction_range_bounded(values, mask)) reduction_range_loop(values, mask);",
+     "(void)reduction_range_bounded(values, mask);"),
+    ("if (!reduction_range_bounded(values, mask)) reduction_range_loop(values, mask);",
+     "if (reduction_range_bounded(values, mask)) reduction_range_loop(values, mask);"),
+    ("std::numeric_limits<double>::max() / 8 / static_cast<double>(n)", "std::numeric_limits<double>::max() / static_cast<double>(n)"),
+])
+def test_a_first_pass_the_page_does_not_describe_is_refused(tmp_path, old, new):
+    root = range_check_sources(tmp_path)
+    path = root / "include/hbr/detail/validation.hpp"
+    header = path.read_text(encoding="utf-8")
+    if "reduction_range_bounded" not in header:
+        pytest.skip("the header has no first pass")
+    assert old in header
+    path.write_text(header.replace(old, new), encoding="utf-8")
+    with pytest.raises(SystemExit, match="detail::reduction_range no longer does what the page says"):
+        report.range_check_reading(root)
+
+
+def test_a_changed_loop_body_is_refused_in_either_form(tmp_path):
+    root = range_check_sources(tmp_path)
+    path = root / "include/hbr/detail/validation.hpp"
+    header = path.read_text(encoding="utf-8")
+    for text in (header, old_header(header) if "reduction_range_loop" in header else header):
+        path.write_text(text.replace("double upper = 0;", "double upper = 0.0;", 1), encoding="utf-8")
+        with pytest.raises(SystemExit, match="no longer does what the page says"):
+            report.range_check_reading(root)
+
+
 @pytest.mark.parametrize("name, old, new, message", [
     ("src/cuda.cu", 'detail::reduction_range(values, mask); HBR_PROBE("check input");',
      'detail::reduction_range(values, mask); detail::reduction_range(values, mask); HBR_PROBE("check input");',
