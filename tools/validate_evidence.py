@@ -507,8 +507,8 @@ for path, blob in ((report_finite_check.run_finite_check.HEADER, finite_receipt[
     if hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest() != blob:
         raise ValueError(f'{path} is no longer the one the finite check session timed')
 for path in ('src/kernels.cpp', 'src/cuda.cu', 'src/sycl.cpp'):
-    source = (root.parents[1] / path).read_text(encoding='utf-8')
-    if source.count('detail::finite(') != 2 or 'std::isfinite(value)' in source:
+    source = re.sub(r'//[^\n]*|/\*.*?\*/', '', (root.parents[1] / path).read_text(encoding='utf-8'), flags=re.S)
+    if [source.count(f'detail::finite({name});') for name in ('values', 'image')] != [1, 1] or 'isfinite' in source:
         raise ValueError(f'{path} no longer checks its input through detail::finite alone, which the finite check page says')
 finite_page, finite_table = report_finite_check.outputs(root.parents[1])
 if (root.parents[1] / report_finite_check.PAGE).read_text(encoding='utf-8') != finite_page:

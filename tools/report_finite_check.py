@@ -208,7 +208,8 @@ def report(data, numbers):
     ratio = {side: median("before", "plain", side) / median("after", "plain", side) for side in sides}
     rejected = {side: median("after", "rejected", side) - median("before", "rejected", side) for side in sides}
     # The range check is the same code in both builds, so its two medians show what the session moves by itself.
-    moved = max(max(pair) / min(pair) - 1 for pair in ([median(b, "plain", side, "range") for b in ("before", "after")] for side in sides))
+    moves = [median("after", "plain", side, "range") / median("before", "plain", side, "range") - 1 for side in sides]
+    require(min(moves) >= 0, "the range check is no longer level or slower after the change at every size")
     tally = Counter(e["reason"] or "within" for e in numbers["entries"])
     before, after = receipt["builds"]["before"], receipt["builds"]["after"]
     warm = summary[("before", "plain", largest, "finite")]["count"]
@@ -228,10 +229,12 @@ def report(data, numbers):
     quiet = ", ".join(str(v) for v in facts["quiet"][:-1]) + f" and {facts['quiet'][-1]}"
     low, high = us(min(rejected.values())), us(max(rejected.values()))
     later = low if low == high else f"{low} to {high}"
+    longer = [value / median("before", "rejected", side) for side, value in rejected.items()]
+    slower = f"{percent(min(longer))} to {percent(max(longer))}"
     require(all(value > 0 for value in rejected.values()), "the rejected input is no longer slower after the change at every size")
     return f"""# The finite check session
 
-Masked reduction and the stencil reject an input that holds NaN or infinity. That check used to be a loop that asked `std::isfinite` about one value at a time. It is now `detail::finite` in [`{run_finite_check.HEADER}`](../{run_finite_check.HEADER}), which reads the values as integers in groups of 4096 and makes one test for each group. One session on {day} timed both forms under a [protocol](finite-check-protocol.json) committed before its first sample, on a working desktop with processor load readings of {load}. At 1024 by 1024 the median fell from {us(median('before', 'plain', largest))} to {us(median('after', 'plain', largest))} us on the benchmark's own input, and at {middle} by {middle} from {us(median('before', 'plain', middle))} to {us(median('after', 'plain', middle))} us. The old medians are {float(ratio[largest]):.1f} and {float(ratio[middle]):.1f} times the new ones. At {smallest} by {smallest} the new median is one step of the clock, too short for a ratio that says much. An input with NaN at index 0 is rejected {later} us later than before. There the new check reads its whole first group, and the old loop stopped after one value.
+Masked reduction and the stencil reject an input that holds NaN or infinity. That check used to be a loop that asked `std::isfinite` about one value at a time. It is now `detail::finite` in [`{run_finite_check.HEADER}`](../{run_finite_check.HEADER}), which reads the values as integers in groups of 4096 and makes one test for each group. One session on {day} timed both forms under a [protocol](finite-check-protocol.json) committed before its first sample, on a working desktop with processor load readings of {load}. At 1024 by 1024 the median fell from {us(median('before', 'plain', largest))} to {us(median('after', 'plain', largest))} us on the benchmark's own input, and at {middle} by {middle} from {us(median('before', 'plain', middle))} to {us(median('after', 'plain', middle))} us. The old medians are {float(ratio[largest]):.1f} and {float(ratio[middle]):.1f} times the new ones. At {smallest} by {smallest} the new median is one step of the clock, too short for a ratio that says much. An input with NaN at index 0 takes {slower} percent longer to reject than before, which is {later} us. There the new check reads its whole first group, and the old loop stopped after one value.
 
 ## What changed
 
@@ -239,7 +242,7 @@ A binary64 value is NaN or infinity exactly when all 11 bits of its exponent fie
 
 The loop could stop at the first bad value. The new check stops at the end of the group that holds it. A caller sees no difference, because every value that is not finite raises the same `std::invalid_argument` with the same message. The CPU, CUDA and SYCL paths each held a copy of the loop, and all three now call the one function.
 
-The assembly of the two programs shows two differences. MSVC compiles `std::isfinite` to a call of the C runtime function `_dclass` for each value, and it compiles the new loop without a call, with two values in each register and {counts['check finite after the change']} instructions for four values. That is a reading of the compiled code. The session does not say how much of the time either difference carries.
+The assembly of the two programs shows how they differ. MSVC compiles `std::isfinite` to a call of the C runtime function `_dclass`, so for each value the old loop makes that call, tests its answer and may leave. The new loop holds no call and takes {counts['check finite after the change']} instructions for four values, with two values in each register, and it tests once for each group. That is a reading of the compiled code. The session does not say how much of the time any of these differences carries.
 
 [`tests/finite_check.cpp`](../tests/finite_check.cpp) compares what the function and the old loop raise: at lengths around 4096 with each kind of bad value in five places, for every exponent with both signs, and on random bit patterns. It also checks that the function sets no floating point status flag. The contract tests are the same at both timed commits. They and that test passed at `{after['commit']}` on the same computer before the session. The message of commit `{SAMPLES_COMMIT}` gives the counts.
 
@@ -251,7 +254,7 @@ The plain input is the one the CUDA benchmark gives masked reduce. The rejected 
 
 ## Results
 
-Every value is a median in microseconds with the middle half of its samples, measured on a working desktop with load readings of {load}. A size of 32 means 32 by 32 values. The range check is the same code in both builds, and its median still moved by up to {percent(moved)} percent.
+Every value is a median in microseconds with the middle half of its samples, measured on a working desktop with load readings of {load}. A size of 32 means 32 by 32 values. The range check is the same code in both builds, and its median was still up to {percent(max(moves))} percent higher after the change.
 
 The protocol counts the change as faster only if the median of check finite on the plain input is lower at all three sizes and, at 1024 by 1024, its upper quartile after the change lies below the lower quartile before it. Both hold. The protocol also asks that the contract tests are unchanged and pass after the change, together with `tests/finite_check.cpp`. That holds too, so the change stays in the code.
 
@@ -265,15 +268,15 @@ On the rejected input, which decides nothing and on which the range check never 
 
 ## The predictions
 
-The forecast came from the [range check session](range-check-results.md). It expected the old loop and the range check to repeat their published medians. For the new check it scaled the published range check by {counts['check finite after the change']} over {counts['first pass of the range check']}, the instructions the two loops run for four values. A prediction misses when the measured median lies more than 25 percent of the prediction from it. The rules for the reasons were committed with the protocol, before the first sample. A miss smaller than one step of the clock is given to the clock, a miss that the build before the change shares is given to the session, and any other miss is not explained.
+The forecast came from the [range check session](range-check-results.md). It expected the old loop and the range check to repeat their published medians. For the new check it scaled the published range check by {counts['check finite after the change']} over {counts['first pass of the range check']}, the instructions the two loops run for four values. A prediction misses when the measured median lies more than 25 percent of the prediction from it. The rules for the reasons were committed with the protocol, before the first sample, and the first one that applies counts. A miss smaller than one step of the clock is given to the clock. The next rule feeds this session's own medians of the build before the change into the forecast. The miss is given to the session if the measurement lies within 25 percent of the value this rule gives, and that value lies closer to the measurement than half the distance of the prediction. A miss of the build before the change therefore goes to the session unless the clock takes it. Any other miss is not explained.
 
-{tally['within']} of the {len(numbers['entries'])} predictions fell within 25 percent. All three misses are at {smallest} by {smallest}. The new check was predicted at {float(by_clock['predicted'] * 10 ** 6):.0f} ns and measured at {float(by_clock['measured'] * 10 ** 6):.0f} ns, which is closer than one step of the clock. The range check was predicted at {us(shared['predicted'])} us and measured at {us(shared['measured'])} us in both builds, so that miss came with the session and not with the change.
+{tally['within']} of the {len(numbers['entries'])} predictions fell within 25 percent. All three misses are at {smallest} by {smallest}. The new check was predicted at {float(by_clock['predicted'] * 10 ** 6):.0f} ns and measured at {float(by_clock['measured'] * 10 ** 6):.0f} ns, which is closer than one step of the clock. The range check was predicted at {us(shared['predicted'])} us and measured at {us(shared['measured'])} us in both builds, so the rule gives both of those misses to the session.
 
 {predictions_table(numbers)}
 
 ## Limits
 
-This is one session with one compiler on one processor, on a working desktop whose load moved while it ran. The new median at {smallest} by {smallest} on the plain input is one step of the clock, so its ratio of {float(ratio[smallest]):.2f} in the table is rough. A median of two steps would halve it. GCC and Clang compile both forms in their own way and were not timed, so nothing here is a claim about the SYCL path or about Linux. The session times the check alone, and nothing here is a claim about the complete call of masked reduction or the stencil. The check input times on the [split page](cuda-split-results.md) and the check finite times on the [range check page](range-check-results.md) come from the old loop and stay as they are. There are no hardware counters, so the page names no cause for any time.
+This is one session with one compiler on one processor, on a working desktop whose load moved while it ran. The new median at {smallest} by {smallest} on the plain input is one step of the clock, so its ratio of {float(ratio[smallest]):.2f} in the table is rough. A median of two steps would halve it. GCC and Clang compile both forms in their own way and were not timed, so nothing here is a claim about the SYCL path or about Linux. The session times the check alone, and nothing here is a claim about the complete call of masked reduction or the stencil. The check input times on the [generation 4 page](cuda-gen4-results.md) and the [split page](cuda-split-results.md) and the check finite times on the [range check page](range-check-results.md) come from the old loop and stay as they are. There are no hardware counters, so the page names no cause for any time.
 
 ## Reproduce
 

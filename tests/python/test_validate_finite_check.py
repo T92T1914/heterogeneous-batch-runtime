@@ -130,11 +130,18 @@ def test_a_source_other_than_the_timed_one_fails(tmp_path, name):
 
 
 @pytest.mark.parametrize("name", ["src/kernels.cpp", "src/cuda.cu", "src/sycl.cpp"])
-def test_a_path_that_skips_the_shared_check_fails(tmp_path, name):
+@pytest.mark.parametrize("call", [
+    "",
+    "// detail::finite(image);\n",
+    "/* detail::finite(image); */",
+    "detail::finite(image); for (double v : image) if (!std::isfinite(v)) throw std::invalid_argument(\"\");",
+])
+def test_a_path_that_skips_the_shared_check_or_keeps_a_loop_fails(tmp_path, name, call):
     root = split.copy(tmp_path)
     path = root / name
     text = path.read_text(encoding="utf-8")
-    path.write_text(text.replace("detail::finite(image);", "", 1), encoding="utf-8", newline="\n")
+    assert text.count("detail::finite(image);") == 1
+    path.write_text(text.replace("detail::finite(image);", call), encoding="utf-8", newline="\n")
     assert f"{name} no longer checks its input through detail::finite alone" in split.failure(root)
 
 
