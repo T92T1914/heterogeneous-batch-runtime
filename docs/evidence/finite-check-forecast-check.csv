@@ -1,0 +1,13 @@
+build,side,step,from,predicted_ms,measured_ms,error,miss,reason,session_rule_ms
+before,32,check finite,check finite,0.001800000,0.001500000,-0.1667,no,,0.001500000
+before,32,range check,range check,0.000600000,0.000400000,-0.3333,yes,session,0.000400000
+before,256,check finite,check finite,0.094200000,0.091200000,-0.0318,no,,0.091200000
+before,256,range check,range check,0.027100000,0.026200000,-0.0332,no,,0.026200000
+before,1024,check finite,check finite,1.621000000,1.461150000,-0.0986,no,,1.461150000
+before,1024,range check,range check,0.459500000,0.421050000,-0.0837,no,,0.421050000
+after,32,check finite,range check scaled by instructions,0.000177300,0.000100000,-0.4360,yes,clock step,0.000118182
+after,32,range check,range check,0.000600000,0.000400000,-0.3333,yes,session,0.000400000
+after,256,check finite,range check scaled by instructions,0.008006800,0.008300000,+0.0366,no,,0.007740909
+after,256,range check,range check,0.027100000,0.026700000,-0.0148,no,,0.026200000
+after,1024,check finite,range check scaled by instructions,0.135761400,0.149200000,+0.0990,no,,0.124401136
+after,1024,range check,range check,0.459500000,0.429550000,-0.0652,no,,0.421050000

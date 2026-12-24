@@ -230,7 +230,7 @@ Masked reduction rejects an input whose selected absolute sum could leave the bi
 
 The loop walks the selected values in order and keeps an upper estimate of their absolute sum, so each addition needs the one before it. The first pass compares every selected absolute value with DBL_MAX / 8 / n, where n is the number of values, and carries no addition from one value to the next. It reads 4096 values at a time and stops after the first group that holds a selected absolute value over that bound, NaN or infinity. If every selected absolute value is at or under the bound, no partial sum can leave the binary64 range, so the loop could not have thrown and does not run. Otherwise the loop runs with its body unchanged. The function therefore raises the same errors with the same messages on the same inputs. The header states why the bound is enough.
 
-[`tests/range_check.cpp`](../tests/range_check.cpp) compares what the function and the loop raise on inputs at the bound and one step over it, on both sides of the range and at lengths around 4096. The contract tests are the same at both timed commits. They and that test, which is one of the two in the CPU build, passed at `{after['commit']}` on the same computer right before the session. The message of commit `{SAMPLES_COMMIT}` gives the counts.
+[`tests/range_check.cpp`](../tests/range_check.cpp) compares what the function and the loop raise on inputs at the bound and one step over it, on both sides of the range and at lengths around 4096. The contract tests are the same at both timed commits. They and that test, which was one of the two in the CPU build, passed at `{after['commit']}` on the same computer right before the session. The message of commit `{SAMPLES_COMMIT}` gives the counts.
 
 ## How the session ran
 
@@ -262,7 +262,7 @@ The forecast came from the [split probe session](cuda-split-results.md#check-inp
 
 ## Limits
 
-This is one session with one compiler on one processor, on a working desktop whose load moved while it ran. The new median at {min(sides)} by {min(sides)} on the plain input is {float(steps_at_smallest):.0f} steps of the clock, so its ratio is rough. The fallback input is one case, with its large value last. An input whose large value lies in an earlier group of 4096 makes a shorter first pass and was not timed. The session times the two checks alone, and nothing here is a claim about the complete call of masked reduction on the CPU, CUDA or SYCL path. The split page's check input times come from before the change and stay as they are. There are no hardware counters, so the page names no cause for any time.
+This is one session with one compiler on one processor, on a working desktop whose load moved while it ran. The new median at {min(sides)} by {min(sides)} on the plain input is {float(steps_at_smallest):.0f} steps of the clock, so its ratio is rough. The fallback input is one case, with its large value last. An input whose large value lies in an earlier group of 4096 makes a shorter first pass and was not timed. The session times the two checks alone, and nothing here is a claim about the complete call of masked reduction on the CPU, CUDA or SYCL path. The split page's check input times come from before the change and stay as they are. Check finite was still a loop over single values here, and the [finite check session](finite-check-results.md) timed the function that replaced it. There are no hardware counters, so the page names no cause for any time.
 
 ## Reproduce
 

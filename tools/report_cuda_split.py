@@ -318,7 +318,7 @@ def range_check_reading(root):
     reading = {"header": "include/hbr/detail/validation.hpp", "source": "src/cuda.cu", "benchmark": "tools/cuda_benchmark.cpp",
                "build": "CMakeLists.txt"}
     text = {k: (root / v).read_text(encoding="utf-8") for k, v in reading.items()}
-    require('finite(values); HBR_PROBE_CHECK("check finite");\n    detail::reduction_range(values, mask); HBR_PROBE("check input");'
+    require('detail::finite(values); HBR_PROBE_CHECK("check finite");\n    detail::reduction_range(values, mask); HBR_PROBE("check input");'
             in text["source"], "the check input probe points no longer bracket detail::reduction_range alone")
     # The session timed the loop with its body in reduction_range. A later header may keep that loop, renamed
     # reduction_range_loop, behind a first pass, and then the paragraph says so.
@@ -487,6 +487,8 @@ def report(data, numbers):
                     "`detail::reduction_range_loop` with its body unchanged, only when that pass cannot show that the loop "
                     "stays in range. The session timed the loop alone, and a [later session](range-check-results.md) timed the "
                     "function before and after that change." if range_check["renamed"] else "")
+    finite_note = (" Check finite was a loop that asked `std::isfinite` about one value at a time when the session ran. "
+                   "`detail::finite` has replaced it, and the [finite check session](finite-check-results.md) timed both.")
     pixels = 1024 * 1024
     selected = sum(1 for i in range(pixels) if i % 3 != 0)
     per_range_ns, per_finite_ns = big_check["range"] * 1e6 / selected, big_check["finite"] * 1e6 / pixels
@@ -557,7 +559,7 @@ The wait and context builds read the clock after the finite check, so check inpu
 
 ### What the range check is
 
-The range check step is the call to `detail::reduction_range` in [`{range_check['header']}`](../{range_check['header']}) and part of one probe point's own cost, at most {max(points):.1f} ns by the calibration given above. In `cuda_masked_reduce` in [`{range_check['source']}`](../{range_check['source']}) the wait and context builds read the clock right after `finite` and again right after that call. The function walks the values in order. For each element the mask selects, it adds the absolute value to a running upper bound with a TwoSum step, rounds the bound up with `std::nextafter` when the rounding residual is positive, and throws if the sum or the bound is no longer finite. Each addition needs the bound the one before it left. The benchmark's mask selects every element whose index is not a multiple of three, which at 1024 by 1024 is {selected:,} of {pixels:,} elements. In the wait build that comes to about {per_range_ns:.1f} ns for each selected element in the range check and {per_finite_ns:.1f} ns for each element in check finite. These are medians divided by counts and not timings of single elements. That the chain of dependent additions takes the time is a reading of the code. The samples do not split the step any further, and no code changed for this page.{renamed_note}
+The range check step is the call to `detail::reduction_range` in [`{range_check['header']}`](../{range_check['header']}) and part of one probe point's own cost, at most {max(points):.1f} ns by the calibration given above. In `cuda_masked_reduce` in [`{range_check['source']}`](../{range_check['source']}) the wait and context builds read the clock right after `finite` and again right after that call. The function walks the values in order. For each element the mask selects, it adds the absolute value to a running upper bound with a TwoSum step, rounds the bound up with `std::nextafter` when the rounding residual is positive, and throws if the sum or the bound is no longer finite. Each addition needs the bound the one before it left. The benchmark's mask selects every element whose index is not a multiple of three, which at 1024 by 1024 is {selected:,} of {pixels:,} elements. In the wait build that comes to about {per_range_ns:.1f} ns for each selected element in the range check and {per_finite_ns:.1f} ns for each element in check finite. These are medians divided by counts and not timings of single elements. That the chain of dependent additions takes the time is a reading of the code. The samples do not split the step any further, and no code changed for this page.{renamed_note}{finite_note}
 
 ## Limits
 

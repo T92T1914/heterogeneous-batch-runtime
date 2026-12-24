@@ -51,7 +51,7 @@ def git(*args):
 
 @pytest.mark.parametrize("receipt", ["cuda-probe-execution.json", "cuda-split-execution.json"])
 def test_without_the_probe_the_sources_of_a_session_are_those_of_the_generation_4_run(receipt):
-    # Read at the revision the session was built from, since src/cuda.cu has changed after both sessions.
+    # Read at the revision the session was built from, because src/cuda.cu has changed since both sessions.
     if git("rev-parse", "--is-shallow-repository").strip() != "false":
         pytest.skip("a shallow checkout does not hold the history")
     source = json.loads((ROOT / "docs" / "evidence" / receipt).read_text(encoding="utf-8"))["source"]
@@ -59,6 +59,12 @@ def test_without_the_probe_the_sources_of_a_session_are_those_of_the_generation_
         text = git("show", f"{source}:{name}")
         assert "HBR_PROBE" in text
         assert hashlib.sha256(strip_probe(text).encode("utf-8")).hexdigest() == expected, name
+
+
+def test_without_the_probe_the_benchmark_is_still_the_one_of_the_generation_4_run():
+    name = "tools/cuda_benchmark.cpp"
+    text = (ROOT / name).read_text(encoding="utf-8")
+    assert hashlib.sha256(strip_probe(text).encode("utf-8")).hexdigest() == GEN4_SOURCES[name]
 
 
 def test_without_the_define_every_probe_point_is_an_empty_statement():
