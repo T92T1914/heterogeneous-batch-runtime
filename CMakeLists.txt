@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(heterogeneous_batch_runtime VERSION 0.2.0 LANGUAGES CXX)
+project(heterogeneous_batch_runtime VERSION 0.2.1 LANGUAGES CXX)
 include(CTest)
 option(HBR_PYTHON "Build the narrow Python extension" OFF)
 option(HBR_SANITIZERS "Enable address and undefined behavior sanitizers" OFF)

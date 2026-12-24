@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.1, December 24, 2026
+
+Changes since [0.2.0](https://github.com/T92T1914/heterogeneous-batch-runtime/releases/tag/v0.2.0), which is tagged at `094fa41`.
+
+### Runtime
+
+- The check of masked reduction and the stencil for NaN and infinity reads the values as integers in groups of 4096 and tests once for each group (#93). The CPU, CUDA and SYCL paths share it. It raises the same error on the same inputs. In [one session](docs/finite-check-results.md) its median at 1024 by 1024 fell from 1,461.15 to 149.20 us. An input with NaN at index 0 took 17 to 33 percent longer to reject, 0.30 to 0.60 us. The session timed the check alone and not the complete call.
+
+### Measurements
+
+- The protocol and the forecast of that session were committed before its first sample (#92). 9 of its 12 predictions fell within 25 percent, and the three misses are at 32 by 32.
+
 ## 0.2.0, December 24, 2026
 
 Changes since [0.1.0](https://github.com/T92T1914/heterogeneous-batch-runtime/releases/tag/v0.1.0), which is tagged at `aa7fcaf`.
