@@ -300,6 +300,19 @@ def answers(numbers):
     return "\n".join(lines)
 
 
+# The SHA-256 of the range check loop's body as the split session ran it, from its opening brace to the
+# line before its closing one, with LF line ends. The paragraph describes that body, so it must still be there.
+LOOP_BODY_SHA256 = "55101fab7887872c3d160fd183aa91a10c9d006fd4484ff07a6f46ed15dbc413"
+FIRST_PASS_CALL = "if (!reduction_range_bounded(values, mask)) reduction_range_loop(values, mask);"
+FIRST_PASS_BOUND = "const double limit = std::numeric_limits<double>::max() / 8 / static_cast<double>(n);"
+
+
+def function_body(header, name, returns="void"):
+    """The text of one function of the header, from its name to the line before its closing brace."""
+    body = header[header.index(f"inline {returns} {name}("):]
+    return body[:body.index("\n}\n")]
+
+
 def range_check_reading(root):
     """The source lines the range check paragraph reads, each required to say what the page says."""
     reading = {"header": "include/hbr/detail/validation.hpp", "source": "src/cuda.cu", "benchmark": "tools/cuda_benchmark.cpp",
@@ -307,12 +320,16 @@ def range_check_reading(root):
     text = {k: (root / v).read_text(encoding="utf-8") for k, v in reading.items()}
     require('finite(values); HBR_PROBE_CHECK("check finite");\n    detail::reduction_range(values, mask); HBR_PROBE("check input");'
             in text["source"], "the check input probe points no longer bracket detail::reduction_range alone")
-    body = text["header"][text["header"].index("inline void reduction_range"):]
-    body = body[:body.index("\n}\n")]
-    require(all(part in body for part in ("const double residual = (upper - (sum - recovered)) + (value - recovered);",
-                                          "residual > 0 ? std::nextafter(sum", "std::abs(values[i])", "if (mask[i])",
-                                          "std::isfinite(sum)", "std::isfinite(upper)")),
-            "detail::reduction_range no longer does what the page says")
+    # The session timed the loop with its body in reduction_range. A later header may keep that loop, renamed
+    # reduction_range_loop, behind a first pass, and then the paragraph says so.
+    reading["renamed"] = "inline void reduction_range_loop(" in text["header"]
+    loop = "reduction_range_loop" if reading["renamed"] else "reduction_range"
+    if reading["renamed"]:
+        require(FIRST_PASS_CALL in function_body(text["header"], "reduction_range")
+                and FIRST_PASS_BOUND in function_body(text["header"], "reduction_range_bounded", "bool"),
+                "detail::reduction_range no longer does what the page says")
+    body = function_body(text["header"], loop)
+    require(sha256(body[body.index("{"):].encode("utf-8")) == LOOP_BODY_SHA256, f"detail::{loop} no longer does what the page says")
     require("mask[i] = i%3 != 0;" in text["benchmark"], "the benchmark mask no longer selects indexes that are not multiples of three")
     require(all(f"target_compile_definitions(hbr_cuda_probe_{build}_bench PRIVATE HBR_PROBE_STEPS=1 HBR_PROBE_CHECKS=1" in text["build"]
                 for build in ("wait", "context")), "the wait and context builds no longer read the clock after the finite check")
@@ -463,6 +480,13 @@ def report(data, numbers):
     big_check = check[("wait", 1024)]
     share_values = [share for _, share in shares.values()]
     range_check = range_check_reading(ROOT)
+    renamed_note = (f" The header changed after the session, which ran from source `{receipt['source']}`. "
+                    "`detail::reduction_range` now runs a first pass, `detail::reduction_range_bounded`, that compares the "
+                    "selected absolute values with DBL_MAX / 8 / n, where n is the number of values, one block at a time, "
+                    "and it runs the loop described above, renamed "
+                    "`detail::reduction_range_loop` with its body unchanged, only when that pass cannot show that the loop "
+                    "stays in range. The session timed the loop alone, and a [later session](range-check-results.md) timed the "
+                    "function before and after that change." if range_check["renamed"] else "")
     pixels = 1024 * 1024
     selected = sum(1 for i in range(pixels) if i % 3 != 0)
     per_range_ns, per_finite_ns = big_check["range"] * 1e6 / selected, big_check["finite"] * 1e6 / pixels
@@ -533,7 +557,7 @@ The wait and context builds read the clock after the finite check, so check inpu
 
 ### What the range check is
 
-The range check step is the call to `detail::reduction_range` in [`{range_check['header']}`](../{range_check['header']}) and part of one probe point's own cost, at most {max(points):.1f} ns by the calibration given above. In `cuda_masked_reduce` in [`{range_check['source']}`](../{range_check['source']}) the wait and context builds read the clock right after `finite` and again right after that call. The function walks the values in order. For each element the mask selects, it adds the absolute value to a running upper bound with a TwoSum step, rounds the bound up with `std::nextafter` when the rounding residual is positive, and throws if the sum or the bound is no longer finite. Each addition needs the bound the one before it left. The benchmark's mask selects every element whose index is not a multiple of three, which at 1024 by 1024 is {selected:,} of {pixels:,} elements. In the wait build that comes to about {per_range_ns:.1f} ns for each selected element in the range check and {per_finite_ns:.1f} ns for each element in check finite. These are medians divided by counts and not timings of single elements. That the chain of dependent additions takes the time is a reading of the code. The samples do not split the step any further, and no code changed for this page.
+The range check step is the call to `detail::reduction_range` in [`{range_check['header']}`](../{range_check['header']}) and part of one probe point's own cost, at most {max(points):.1f} ns by the calibration given above. In `cuda_masked_reduce` in [`{range_check['source']}`](../{range_check['source']}) the wait and context builds read the clock right after `finite` and again right after that call. The function walks the values in order. For each element the mask selects, it adds the absolute value to a running upper bound with a TwoSum step, rounds the bound up with `std::nextafter` when the rounding residual is positive, and throws if the sum or the bound is no longer finite. Each addition needs the bound the one before it left. The benchmark's mask selects every element whose index is not a multiple of three, which at 1024 by 1024 is {selected:,} of {pixels:,} elements. In the wait build that comes to about {per_range_ns:.1f} ns for each selected element in the range check and {per_finite_ns:.1f} ns for each element in check finite. These are medians divided by counts and not timings of single elements. That the chain of dependent additions takes the time is a reading of the code. The samples do not split the step any further, and no code changed for this page.{renamed_note}
 
 ## Limits
 
@@ -576,7 +600,9 @@ def readme_sentences(numbers):
             f"calls took {us([context[c]['context'] for c in contexts])} through the reuse context "
             f"`CudaHistogramContext` against {us([context[c]['probe'] for c in contexts])} without it in the probe build.",
             f"The host range check of masked reduce took {min(shares):.1%} to {max(shares):.1%} of its input checks at every "
-            f"size, and {within} of the session's {len(entries)} predictions fell within 25%.")
+            f"size, before a [first pass](docs/range-check-results.md), measured on a working desktop with "
+            f"its load stated, made it faster on the benchmark's input and slower on an input the pass cannot clear, and "
+            f"{within} of the session's {len(entries)} predictions fell within 25%.")
 
 
 def outputs(root=ROOT):

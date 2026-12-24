@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "evidence_name": "range-check",
+  "status": "passed",
+  "started_utc": "2026-12-24T02:56:52+00:00",
+  "finished_utc": "2026-12-24T02:57:06+00:00",
+  "protocol_sha256": "2af32c2420423003132a77019f94b62933075c33e8bc383ac704289291ae8a07",
+  "forecast_sha256": "0e6355d9c86e6ffdfcdde858115e88a67162b626e4fec10c33e398ed82277bbe",
+  "protocol_commit": "b67c769b7d938ef38c189a867482883442b80829",
+  "benchmark_blob": "5b314de47ac56a0d749e4d65a9b4e25327a7105c",
+  "builds": {
+    "before": {
+      "commit": "b67c769b7d938ef38c189a867482883442b80829",
+      "header_blob": "25de7e0a766fa3f066c7544b7474da1963712350",
+      "binary_sha256": "814ee4bef2014d81c43ae2b9b9d603ff4ae3499a469cb3a45959aaf1d86c447c"
+    },
+    "after": {
+      "commit": "c225153bccad9eb439da27dd89a29b1e1792fa27",
+      "header_blob": "c93640845ea4f54ffeb6bc65140554753ecc2ac5",
+      "binary_sha256": "cd39dc1550b0d3eccccd1873fc0bc3eda80baebe0db2d296921ff28535f26c2b"
+    }
+  },
+  "compiler": "MSVC 19.44.35228.0",
+  "build_settings": {
+    "CMAKE_GENERATOR": "Visual Studio 17 2022",
+    "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /EHsc",
+    "CMAKE_CXX_FLAGS_RELEASE": "/O2 /Ob2 /DNDEBUG",
+    "CMAKE_EXE_LINKER_FLAGS": "/machine:x64",
+    "CMAKE_EXE_LINKER_FLAGS_RELEASE": "/INCREMENTAL:NO",
+    "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "",
+    "CMAKE_MSVC_RUNTIME_LIBRARY": "",
+    "HBR_SANITIZERS": "OFF",
+    "HBR_THREAD_SANITIZER": "OFF"
+  },
+  "processor": "AMD Ryzen 7 7800X3D 8-Core Processor",
+  "desktop_load_confirmed": true,
+  "loads": [
+    {
+      "before_block": 0,
+      "load_percent": 40
+    },
+    {
+      "after_block": 0,
+      "load_percent": 51
+    },
+    {
+      "after_block": 1,
+      "load_percent": 40
+    },
+    {
+      "after_block": 2,
+      "load_percent": 36
+    },
+    {
+      "after_block": 3,
+      "load_percent": 33
+    },
+    {
+      "after_block": 4,
+      "load_percent": 53
+    },
+    {
+      "after_block": 5,
+      "load_percent": 46
+    },
+    {
+      "after_block": 6,
+      "load_percent": 62
+    },
+    {
+      "after_block": 7,
+      "load_percent": 37
+    }
+  ],
+  "blocks": [
+    {
+      "block": 0,
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 17.259,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 1,
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 17.493,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 2,
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 20.546,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 3,
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 17.014,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 4,
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 17.117,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 5,
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 17.175,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 6,
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 18.409,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 7,
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 20.375,
+      "clock_step_ns": 100.0
+    }
+  ],
+  "csv_sha256": "5d0dd749624343414084d7b4d1e24f26790dfffeffb67d48b90f2a7640a8e386"
+}

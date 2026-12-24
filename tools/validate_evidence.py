@@ -453,3 +453,33 @@ for sentence in report_cuda_split.readme_sentences(report_cuda_split.analyse(rep
         raise ValueError(f'The README does not say what the split page shows: {sentence}')
 print('192 split predictions beside their measurements: the page, the check table, the page citations, the figure '
       'and the README sentences passed')
+
+# The range check session under docs/range-check-protocol.json: eight blocks that time check finite
+# and the range check in two builds that differ by one header alone. The hashes of the samples and of
+# the receipt are pinned here with LF line ends as git keeps them. tools/report_range_check.py refuses
+# a protocol, a forecast or samples the receipt does not vouch for, a block that did not pass, a header
+# the protocol does not name and a row out of the plan, and it makes the results page and the check
+# table. The page says what the function does now and that both builds shared one benchmark, so the header
+# and the benchmark of this tree must still be the ones the session timed.
+RANGE_CHECK_SHA256 = {'range-check.csv': '5d0dd749624343414084d7b4d1e24f26790dfffeffb67d48b90f2a7640a8e386',
+                      'range-check-execution.json': 'fc91dd539191900b1df555133d2451f648691576f0c7fc2a2d83daf833b163b3'}
+for name, expected in RANGE_CHECK_SHA256.items():
+    if hashlib.sha256((root / name).read_bytes().replace(b'\r\n', b'\n')).hexdigest() != expected:
+        raise ValueError(f'Retained evidence changed: {name}')
+spec = importlib.util.spec_from_file_location('report_range_check', Path(__file__).resolve().parent / 'report_range_check.py')
+report_range_check = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(report_range_check)
+range_check = report_range_check.load(root.parents[1])
+range_receipt = range_check['receipt']
+for path, blob in ((report_range_check.run_range_check.HEADER, range_receipt['builds']['after']['header_blob']),
+                   (report_range_check.run_range_check.BENCHMARK, range_receipt['benchmark_blob'])):
+    data = (root.parents[1] / path).read_bytes().replace(b'\r\n', b'\n')
+    if hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest() != blob:
+        raise ValueError(f'{path} is no longer the one the range check session timed')
+range_page, range_table = report_range_check.outputs(root.parents[1])
+if (root.parent / 'range-check-results.md').read_text(encoding='utf-8') != range_page:
+    raise ValueError('The range check results page differs from the session and its forecast')
+if (root / 'range-check-forecast-check.csv').read_text(encoding='utf-8') != range_table:
+    raise ValueError('The range check table differs from the session and its forecast')
+print(f"{len(range_receipt['blocks'])} range check blocks with {len(range_check['rows'])} rows and 24 predictions beside "
+      'their measurements: the hashes, the receipt, the timed header and benchmark, the page and the check table passed')

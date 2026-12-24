@@ -1,0 +1,25 @@
+build,condition,side,step,from,predicted_ms,measured_ms,error,miss,reason,session_rule_ms
+before,plain,32,check finite,check finite,0.001700000,0.001500000,-0.1176,no,,0.001500000
+before,plain,32,range check,range check,0.003500000,0.002900000,-0.1714,no,,0.002900000
+before,plain,256,check finite,check finite,0.093000000,0.094350000,+0.0145,no,,0.094350000
+before,plain,256,range check,range check,0.187750000,0.187200000,-0.0029,no,,0.187200000
+before,plain,1024,check finite,check finite,1.489300000,1.654100000,+0.1107,no,,1.654100000
+before,plain,1024,range check,range check,2.962900000,3.465750000,+0.1697,no,,3.465750000
+before,fallback,32,check finite,check finite,0.001700000,0.001800000,+0.0588,no,,0.001500000
+before,fallback,32,range check,range check,0.003500000,0.003650000,+0.0429,no,,0.002900000
+before,fallback,256,check finite,check finite,0.093000000,0.096500000,+0.0376,no,,0.094350000
+before,fallback,256,range check,range check,0.187750000,0.196350000,+0.0458,no,,0.187200000
+before,fallback,1024,check finite,check finite,1.489300000,1.579250000,+0.0604,no,,1.654100000
+before,fallback,1024,range check,range check,2.962900000,3.062300000,+0.0335,no,,3.465750000
+after,plain,32,check finite,check finite,0.001700000,0.001800000,+0.0588,no,,0.001500000
+after,plain,32,range check,check finite,0.001700000,0.000600000,-0.6471,yes,not explained,0.001500000
+after,plain,256,check finite,check finite,0.093000000,0.094200000,+0.0129,no,,0.094350000
+after,plain,256,range check,check finite,0.093000000,0.027100000,-0.7086,yes,not explained,0.094350000
+after,plain,1024,check finite,check finite,1.489300000,1.621000000,+0.0884,no,,1.654100000
+after,plain,1024,range check,check finite,1.489300000,0.459500000,-0.6915,yes,not explained,1.654100000
+after,fallback,32,check finite,check finite,0.001700000,0.001800000,+0.0588,no,,0.001500000
+after,fallback,32,range check,check finite plus range check,0.005200000,0.004100000,-0.2115,no,,0.004400000
+after,fallback,256,check finite,check finite,0.093000000,0.094200000,+0.0129,no,,0.094350000
+after,fallback,256,range check,check finite plus range check,0.280750000,0.215000000,-0.2342,no,,0.281550000
+after,fallback,1024,check finite,check finite,1.489300000,1.601500000,+0.0753,no,,1.654100000
+after,fallback,1024,range check,check finite plus range check,4.452200000,3.919050000,-0.1197,no,,5.119850000
