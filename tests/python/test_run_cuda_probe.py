@@ -5,6 +5,7 @@ import itertools
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 import pytest
@@ -44,9 +45,18 @@ def strip_probe(text):
     return re.sub(r" HBR_PROBE\w*\([^;]*\);", "", text)
 
 
-def test_without_the_probe_the_sources_are_those_of_the_generation_4_run():
+def git(*args):
+    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8", check=True).stdout
+
+
+@pytest.mark.parametrize("receipt", ["cuda-probe-execution.json", "cuda-split-execution.json"])
+def test_without_the_probe_the_sources_of_a_session_are_those_of_the_generation_4_run(receipt):
+    # Read at the revision the session was built from, since src/cuda.cu has changed after both sessions.
+    if git("rev-parse", "--is-shallow-repository").strip() != "false":
+        pytest.skip("a shallow checkout does not hold the history")
+    source = json.loads((ROOT / "docs" / "evidence" / receipt).read_text(encoding="utf-8"))["source"]
     for name, expected in GEN4_SOURCES.items():
-        text = (ROOT / name).read_text(encoding="utf-8")
+        text = git("show", f"{source}:{name}")
         assert "HBR_PROBE" in text
         assert hashlib.sha256(strip_probe(text).encode("utf-8")).hexdigest() == expected, name
 

@@ -96,9 +96,8 @@ def test_the_benchmark_writes_the_inputs_and_columns_the_protocol_names():
     assert "for (int iteration = 0; iteration < 21; ++iteration)" in source
     assert "for (unsigned side : {32u, 256u, 1024u})" in source
     assert '#include "hbr/' in source and source.count('#include "') == 1, "the benchmark includes one header of the repository"
-    cuda = (ROOT / "src" / "cuda.cu").read_text(encoding="utf-8")
-    finite = 'for (double value : data) if (!std::isfinite(value)) throw std::invalid_argument("input values must be finite");'
-    assert finite in source and finite in cuda
+    # The loop the session timed. src/cuda.cu held the same one until detail::finite replaced it.
+    assert 'for (double value : data) if (!std::isfinite(value)) throw std::invalid_argument("input values must be finite");' in source
 
 
 def test_parse_block_accepts_the_plan():

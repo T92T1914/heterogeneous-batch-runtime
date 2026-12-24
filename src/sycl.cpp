@@ -1,8 +1,8 @@
 #include "hbr/sycl.hpp"
+#include "hbr/detail/finite.hpp"
 #include "hbr/detail/validation.hpp"
 #include <sycl/sycl.hpp>
 #include <algorithm>
-#include <cmath>
 #include <exception>
 #include <limits>
 #include <memory>
@@ -33,9 +33,6 @@ void fault_point() {
     if (test::as_sycl) throw sycl::exception(sycl::make_error_code(sycl::errc::runtime), "injected SYCL exception");
     throw std::runtime_error("injected host exception");
 #endif
-}
-void finite(std::span<const double> data) {
-    for (double value : data) if (!std::isfinite(value)) throw std::invalid_argument("input values must be finite");
 }
 void allocation_change(int delta) {
 #ifdef HBR_TEST_SYCL_FAULTS
@@ -255,7 +252,7 @@ std::vector<std::uint64_t> sycl_tile_histogram(std::span<const std::uint8_t> ima
 }
 double sycl_masked_reduce(std::span<const double> values, std::span<const std::uint8_t> mask) {
     if (values.size() != mask.size()) throw std::invalid_argument("mask shape mismatch");
-    finite(values);
+    detail::finite(values);
     detail::reduction_range(values, mask);
     if (values.empty()) return 0.0;
     try {
@@ -285,7 +282,7 @@ double sycl_masked_reduce(std::span<const double> values, std::span<const std::u
 }
 std::vector<double> sycl_stencil3x3(std::span<const double> image, std::size_t rows, std::size_t cols) {
     if (product(rows, cols) != image.size()) throw std::invalid_argument("image shape mismatch");
-    finite(image);
+    detail::finite(image);
     // Declared before the operation, so on failure the queue drains before this storage goes.
     std::vector<double> value(image.size());
     if (image.empty()) return value;

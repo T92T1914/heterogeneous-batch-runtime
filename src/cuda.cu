@@ -1,4 +1,5 @@
 #include "hbr/cuda.hpp"
+#include "hbr/detail/finite.hpp"
 #include "hbr/detail/validation.hpp"
 #include <cuda_runtime.h>
 #include <algorithm>
@@ -76,9 +77,6 @@ void checked(cudaError_t status) {
 std::size_t product(std::size_t a, std::size_t b) {
     if (b && a > std::numeric_limits<std::size_t>::max() / b) throw std::overflow_error("shape overflow");
     return a * b;
-}
-void finite(std::span<const double> data) {
-    for (double value : data) if (!std::isfinite(value)) throw std::invalid_argument("input values must be finite");
 }
 struct Operation {
     cudaStream_t stream{};
@@ -183,7 +181,7 @@ CudaDevice cuda_device() {
 CudaResult<double> cuda_masked_reduce(std::span<const double> values, std::span<const std::uint8_t> mask) {
     const auto start = Clock::now();
     if (values.size() != mask.size()) throw std::invalid_argument("mask shape mismatch");
-    finite(values); HBR_PROBE_CHECK("check finite");
+    detail::finite(values); HBR_PROBE_CHECK("check finite");
     detail::reduction_range(values, mask); HBR_PROBE("check input");
     if (values.empty()) return {0, {0, 0, 0, std::chrono::duration<double, std::milli>(Clock::now()-start).count()}};
     Operation op(start);
@@ -226,7 +224,7 @@ CudaResult<std::vector<std::uint64_t>> cuda_tile_histogram(std::span<const std::
 CudaResult<std::vector<double>> cuda_stencil3x3(std::span<const double> image, std::size_t rows, std::size_t cols) {
     const auto start = Clock::now();
     if (product(rows, cols) != image.size()) throw std::invalid_argument("image shape mismatch");
-    finite(image); HBR_PROBE("check input"); std::vector<double> value(image.size()); HBR_PROBE("allocate host result");
+    detail::finite(image); HBR_PROBE("check input"); std::vector<double> value(image.size()); HBR_PROBE("allocate host result");
     if (image.empty()) return {std::move(value), {0, 0, 0, std::chrono::duration<double, std::milli>(Clock::now()-start).count()}};
     Operation op(start); auto* x = op.allocate<double>(image.size()); auto* output = op.allocate<double>(image.size());
     op.mark(0); checked(cudaMemcpyAsync(x, image.data(), image.size_bytes(), cudaMemcpyHostToDevice, op.stream)); HBR_PROBE("cudaMemcpyAsync to device");
