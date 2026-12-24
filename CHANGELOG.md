@@ -1,0 +1,42 @@
+# Changelog
+
+## 0.2.0, December 24, 2026
+
+Changes since [0.1.0](https://github.com/T92T1914/heterogeneous-batch-runtime/releases/tag/v0.1.0), which is tagged at `aa7fcaf`.
+
+### Runtime
+
+- An optional SYCL backend runs the masked reduction, the tiled histogram and the 3 by 3 stencil through `hbr::hbr_sycl` (#49 to #52). It is configured with `-DHBR_SYCL=ON`, built with DPC++ on Linux and tested under WSL2 on the RTX 4090 against the scalar reference. That is the same card CUDA runs on, so it is not evidence from a second GPU vendor or of Linux GPU execution. The [SYCL page](docs/sycl.md) has the build steps.
+- A CMake consumer can ask for the `sycl` component. An installation built without it is rejected during configuration.
+- The range check of masked reduction compares every selected value with one bound first and runs its old loop only when a value is over that bound (#85). It raises the same errors on the same inputs. In [one session](docs/range-check-results.md) its median at 1024 by 1024 fell from 3,465.75 to 459.50 us. On an input that needs both passes the median rose by 9 to 28 percent. The session timed the check alone and not the complete call.
+- The signatures of the CPU and CUDA calls and the Python interface are unchanged since 0.1.0.
+
+### Measurements
+
+Each new run has a protocol committed before its first sample, and every sample is kept.
+
+- Pinned input made no consistent difference to the complete CUDA call at PCIe [generation 3](docs/pinned-results.md) or [generation 4](docs/pinned-gen4-results.md) (#64, #66).
+- [SYCL against CUDA](docs/sycl-cuda-results.md) on one card (#59). The SYCL median was 0.7 to 11.3 percent lower in all nine conditions of two runs, and in each condition SYCL was slower in 34 to 60 of the 120 paired calls.
+- A forecast of the September CUDA calls [at PCIe generation 4](docs/cuda-gen4-results.md), written before they were timed again (#70 to #72). 53 of its 108 predictions missed by more than 25 percent.
+- The [fixed cost](docs/cuda-gen4-results.md#what-the-fixed-cost-is-made-of) of one complete CUDA call, timed step by step with the host clock (#73, #74). A [later session](docs/cuda-split-results.md) split the copy back to the host into the wait for the kernels and the copy (#77 to #79, #82). 116 of that session's 192 predictions missed by more than 25 percent.
+- The pages of earlier CUDA runs say what is known of the PCIe link they ran on (#67, #69).
+
+### Fixes
+
+- The evidence checks give the same answer on Python 3.13 as on 3.11 (#88).
+- The ONNX Runtime headers of the classifier example come from an archive when GitHub fails, times out or cuts the response short (#54, #62, #63).
+- The pinned results page states the timer step its samples show (#68).
+- The figures of the README and of two results pages keep their shape on a phone (#86).
+- The [project page](https://t92t1914.github.io/heterogeneous-batch-runtime/) opens with its name and one sentence on what it is (#81), and it has an icon (#90).
+
+### Checks
+
+- Hosted jobs compile the CUDA backend with GCC and with MSVC, and the SYCL backend with DPC++ (#42, #43, #49). They run nothing on a GPU.
+
+### License
+
+- The copyright line of both license files names Trinidy Farris in place of T92T1914 (#80). The MIT terms are unchanged.
+
+### Limits
+
+Every measurement comes from one Windows workstation with one RTX 4090, in ordinary desktop use during the runs. [The limits page](docs/limits.md) lists what is not verified, with the reason for each: Linux GPU execution, a second GPU vendor, hardware counters, GPU sanitizer acceptance and a device loss test.
