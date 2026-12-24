@@ -490,7 +490,7 @@ print(f"{len(range_receipt['blocks'])} range check blocks with {len(range_check[
 # protocol, a forecast or samples the receipt does not vouch for, a block that did not pass, a program that
 # timed the other check and a row out of the plan, and it makes the results page and the check table. The
 # page says what the check does now and that all three paths call it, so the header and the benchmark must
-# still be the ones the session timed, and no path may hold a loop of its own.
+# still be the ones the session timed. Each path must call it for both inputs and may not name isfinite.
 FINITE_CHECK_SHA256 = {'finite-check.csv': 'd4ce33ab70d8fb920b52dfa6265b48f2f32122ed09a605678eda164404468c2a',
                        'finite-check-execution.json': '13ea945ba8bfc36b4f66db62857e4dc2d5e364af2a93cfcb1398ad8d9eefaff1'}
 for name, expected in FINITE_CHECK_SHA256.items():
