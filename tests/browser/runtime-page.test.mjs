@@ -16,7 +16,6 @@ let browser, server, base;
 before(async () => {
   server = createServer(async (request, response) => {
     const name = new URL(request.url, 'http://localhost').pathname.slice(1) || 'index.html';
-    if (name === 'favicon.ico') { response.writeHead(204).end(); return; }
     if (!/^[a-zA-Z0-9.-]+$/.test(name)) { response.writeHead(404).end(); return; }
     try {
       const bytes = await readFile(path.join(root, name));
@@ -184,6 +183,23 @@ test('the record page fits a phone and keeps its appearance control', async t =>
   await page.locator('#appearance').selectOption('clair');
   assert.equal(await page.evaluate(() => document.documentElement.dataset.appearance), 'clair');
   await fits(page);
+});
+
+test('both pages name an icon that the browser can draw', async t => {
+  const page = await fixture(t);
+  for (const name of ['', 'record.html']) {
+    await page.goto(base + '/' + name);
+    const icon = page.locator('head link[rel="icon"]');
+    assert.equal(await icon.count(), 1);
+    assert.equal(await icon.evaluate(node => node.href), base + '/favicon.svg');
+    assert.deepEqual(await icon.evaluate(async node => {
+      const response = await fetch(node.href);
+      const image = new Image();
+      image.src = node.href;
+      await image.decode();
+      return [response.status, response.headers.get('content-type'), node.type, image.naturalWidth, image.naturalHeight];
+    }), [200, 'image/svg+xml', 'image/svg+xml', 32, 32]);
+  }
 });
 
 test('Obscur bars carry a pattern and no hue, and Clair keeps its series colors', async t => {

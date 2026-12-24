@@ -271,6 +271,17 @@ def memory_tables(data):
     return "\n".join(result)
 
 
+def icon(root):
+    """Draw the tab icon: two bars that start at one edge, one solid and one outlined, as in the Obscur chart."""
+    color = read_json(root, "docs/figure-tokens-obscur.json")["Obscur"]
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">\n'
+        f'<rect x="1" y="1" width="30" height="30" rx="6" fill="{color["canvas"]}" stroke="{color["border"]}" stroke-width="2"/>\n'
+        f'<rect x="7" y="8" width="18" height="6" fill="{color["text"]}"/>\n'
+        f'<rect x="8" y="19" width="11" height="4" fill="none" stroke="{color["text"]}" stroke-width="2"/>\n'
+        '</svg>\n')
+
+
 def outputs(root=ROOT):
     data = build_data(root)
     template = (root / "web/index.template.html").read_text(encoding="utf-8")
@@ -289,7 +300,7 @@ def outputs(root=ROOT):
     css += ':root[data-appearance=obscur]{color-scheme:dark;' + rules("Obscur") + '}\n'
     css += '@media(prefers-color-scheme:dark){:root[data-appearance=auto]{color-scheme:dark;' + rules("Obscur") + '}}\n'
     css += '@media(forced-colors:active){:root,:root[data-appearance]{--canvas:Canvas;--panel:Canvas;--text:CanvasText;--muted:CanvasText;--divider:CanvasText;--control:ButtonFace;--hover:ButtonFace;--selected:Highlight;--border:ButtonText;--accent:LinkText;--on_accent:Canvas;--focus:Highlight;--code:Canvas;--success:CanvasText;--error:CanvasText}}\n'
-    return {"web/index.html": html, "web/record.html": record, "web/evidence.json": json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n", "web/appearance.css": css}
+    return {"web/index.html": html, "web/record.html": record, "web/evidence.json": json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n", "web/appearance.css": css, "web/favicon.svg": icon(root)}
 
 
 def main():

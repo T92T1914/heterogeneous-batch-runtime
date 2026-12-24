@@ -34,8 +34,9 @@ npx playwright install chromium webkit firefox
 npm test
 ```
 
-`--write` regenerates `web/index.html`, `web/evidence.json` and
-`web/appearance.css`. The command without `--write` checks their exact bytes.
+`--write` regenerates `web/index.html`, `web/record.html`, `web/evidence.json`,
+`web/appearance.css` and `web/favicon.svg`. The command without `--write` checks
+their exact bytes.
 Both forms then run the provenance check from `tools/render_ownership_figure.py`,
 which compares the figure record with its claim input, palette, generator,
 pinned font hashes and rendered outputs. After that check, `--write` copies the
@@ -44,6 +45,11 @@ four ownership figure renditions, the claim input and the rendering record from
 byte. Neither form renders the figure. The
 [ownership explainer](ownership-explainer.md) gives the separate rendering
 commands.
+
+The icon takes its three colors from `docs/figure-tokens-obscur.json`. It shows two
+bars that start at one edge, one solid and one outlined, the marks the chart uses in
+Obscur for a CPU path and for reused CUDA resources. It is not drawn to a measurement.
+
 Authored prose is in `web/index.template.html`. Both the embedded data and
 downloadable JSON contain the same facts. New evidence needs a deliberate input
 pin and semantic review, rather than accepting a changed record automatically.

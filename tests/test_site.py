@@ -9,6 +9,7 @@ import re
 import shutil
 import tempfile
 import unittest
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("build_site", ROOT / "tools/build_site.py")
@@ -159,6 +160,18 @@ class SiteTests(unittest.TestCase):
         for label in ("Source on GitHub", "More projects", "Read in another language"):
             self.assertIn(label, nav)
         self.assertLess(body.index('id="explorer"'), body.index('id="ownership"'))
+
+    def test_both_pages_name_an_icon_drawn_only_in_obscur_roles(self):
+        link = '<link rel="icon" href="favicon.svg" type="image/svg+xml">'
+        for name in ("web/index.html", "web/record.html"):
+            html = self.generated[name]
+            self.assertEqual(html[:html.index("</head>")].count(link), 1, name)
+            self.assertEqual(html.count('rel="icon"'), 1, name)
+        text = (ROOT / "web/favicon.svg").read_text(encoding="utf-8")
+        self.assertEqual(ElementTree.fromstring(text).tag, "{http://www.w3.org/2000/svg}svg")
+        tokens = json.loads((ROOT / "docs/figure-tokens-obscur.json").read_text(encoding="utf-8"))["Obscur"]
+        self.assertEqual(set(re.findall(r'(?:fill|stroke)="([^"]+)"', text)),
+                         {tokens["canvas"], tokens["border"], tokens["text"], "none"})
 
     def test_build_and_rendering_notes_live_on_the_record_page(self):
         index, record = self.generated["web/index.html"], self.generated["web/record.html"]
