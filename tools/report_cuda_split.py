@@ -485,7 +485,8 @@ def report(data, numbers):
                     "selected absolute values with DBL_MAX / 8 / n, where n is the number of values, one block at a time, "
                     "and it runs the loop described above, renamed "
                     "`detail::reduction_range_loop` with its body unchanged, only when that pass cannot show that the loop "
-                    "stays in range. The session timed the loop alone." if range_check["renamed"] else "")
+                    "stays in range. The session timed the loop alone, and a [later session](range-check-results.md) timed the "
+                    "function before and after that change." if range_check["renamed"] else "")
     pixels = 1024 * 1024
     selected = sum(1 for i in range(pixels) if i % 3 != 0)
     per_range_ns, per_finite_ns = big_check["range"] * 1e6 / selected, big_check["finite"] * 1e6 / pixels
@@ -599,7 +600,8 @@ def readme_sentences(numbers):
             f"calls took {us([context[c]['context'] for c in contexts])} through the reuse context "
             f"`CudaHistogramContext` against {us([context[c]['probe'] for c in contexts])} without it in the probe build.",
             f"The host range check of masked reduce took {min(shares):.1%} to {max(shares):.1%} of its input checks at every "
-            f"size, and {within} of the session's {len(entries)} predictions fell within 25%.")
+            f"size, before a [faster first pass](docs/range-check-results.md) went in front of it, and {within} of the "
+            f"session's {len(entries)} predictions fell within 25%.")
 
 
 def outputs(root=ROOT):

@@ -25,6 +25,7 @@ the files hold.
 import argparse
 import csv
 from collections import Counter
+import datetime
 from fractions import Fraction
 import json
 from pathlib import Path
@@ -38,6 +39,11 @@ MISS = Fraction(1, 4)
 REASONS = ("session", "not explained")
 RECEIPT = "docs/evidence/range-check-execution.json"
 SAMPLES = "docs/evidence/range-check.csv"
+PAGE = "docs/range-check-results.md"
+TABLE = "docs/evidence/range-check-forecast-check.csv"
+TABLE_HEADER = ["build", "condition", "side", "step", "from", "predicted_ms", "measured_ms", "error", "miss", "reason",
+                "session_rule_ms"]
+STEP_NAMES = {"finite": "check finite", "range": "range check"}
 
 
 def require(condition, message):
@@ -117,6 +123,141 @@ def analyse(data):
     return {"summary": summary, "entries": entries, "faster": run_range_check.faster(raw, protocol)}
 
 
+def check_table(numbers):
+    lines = [",".join(TABLE_HEADER)]
+    for e in numbers["entries"]:
+        lines.append(",".join([e["build"], e["condition"], str(e["side"]), STEP_NAMES[e["step"]], e["from"],
+                               f"{float(e['predicted']):.9f}", f"{float(e['measured']):.9f}", f"{float(e['error']):+.4f}",
+                               "yes" if e["miss"] else "no", e["reason"], f"{float(e['session_rule']):.9f}"]))
+    return "\n".join(lines) + "\n"
+
+
+def us(value_ms, places=2):
+    return f"{float(value_ms * 1000):,.{places}f}"
+
+
+def medians_table(numbers, condition, sides):
+    """The two builds beside each other for both steps, each a median with its middle half."""
+    rows = ["| Step | Size | Before, us | Middle half | After, us | Middle half | Before over after |",
+            "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for step in ("range", "finite"):
+        for side in sides:
+            before, after = (numbers["summary"][(b, condition, side, step)] for b in ("before", "after"))
+            ratio = f"{float(before['median'] / after['median']):.2f}" if after["median"] else "none"
+            rows.append(f"| {STEP_NAMES[step]} | {side} | {us(before['median'])} | {us(before['lower'])} to {us(before['upper'])} | "
+                        f"{us(after['median'])} | {us(after['lower'])} to {us(after['upper'])} | {ratio} |")
+    return "\n".join(rows)
+
+
+def utc(stamp):
+    return datetime.datetime.fromisoformat(stamp).astimezone(datetime.timezone.utc)
+
+
+def session_facts(data):
+    """What the page says about the session, each read from the receipt and required to be as the page states it."""
+    receipt, protocol = data["receipt"], data["protocol"]
+    blocks = receipt["blocks"]
+    loads = receipt["loads"]
+    require([next(iter(item.items())) for item in loads] == [("before_block", 0)] + [("after_block", i) for i in range(len(blocks))]
+            and all(type(item["load_percent"]) is int for item in loads), "a processor load reading is missing")
+    steps = {b["clock_step_ns"] for b in blocks}
+    require(len(steps) == 1, "the blocks saw different clock steps, which the page does not say")
+    return {"started": utc(receipt["started_utc"]), "finished": utc(receipt["finished_utc"]),
+            "loads": [item["load_percent"] for item in loads], "clock_step": steps.pop(),
+            "clock_reads": [b["clock_read_ns"] for b in blocks]}
+
+
+def misses_table(numbers):
+    rows = ["| Build | Input | Size | Step | Predicted, us | Measured, us | Error | Reason |",
+            "| --- | --- | ---: | --- | ---: | ---: | ---: | --- |"]
+    for e in numbers["entries"]:
+        if e["miss"]:
+            rows.append(f"| {e['build']} | {e['condition']} | {e['side']} | {STEP_NAMES[e['step']]} | {us(e['predicted'])} | "
+                        f"{us(e['measured'])} | {float(e['error']):+.1%} | {e['reason']} |")
+    return "\n".join(rows)
+
+
+def report(data, numbers):
+    """The results page. Every sentence that names a result is computed or required here."""
+    receipt, protocol, summary = data["receipt"], data["protocol"], numbers["summary"]
+    facts = session_facts(data)
+    sides = protocol["square_sides"]
+    largest = max(sides)
+    require(numbers["faster"], "the candidate is not faster by the protocol's rule, which this page does not say")
+
+    def median(build, condition, side, step="range"):
+        return summary[(build, condition, side, step)]["median"]
+
+    slower = [median("after", "fallback", side) / median("before", "fallback", side) for side in sides]
+    require(all(ratio > 1 for ratio in slower), "the fallback input is no longer slower after the change at every size")
+    ratios = [median("before", "plain", side) / median("after", "plain", side) for side in sides]
+    tally = Counter(e["reason"] or "within" for e in numbers["entries"])
+    misses = len(numbers["entries"]) - tally["within"]
+    day = f"{facts['started']:%B} {facts['started'].day}, {facts['started'].year} (UTC)"
+    require(facts["started"].date() == facts["finished"].date(), "the session crossed midnight UTC")
+    before, after = receipt["builds"]["before"], receipt["builds"]["after"]
+    warm = summary[("before", "plain", largest, "range")]["count"]
+    missed_sets = [e for e in numbers["entries"] if e["miss"]]
+    require([(e["build"], e["condition"], e["side"], e["step"]) for e in missed_sets]
+            == [("after", "plain", side, "range") for side in sides] and tally["not explained"] == misses,
+            "the misses are no longer the range check of the plain input after the change, all not explained")
+    parts = [e["measured"] / e["predicted"] for e in missed_sets]
+    halves_overlap = all(summary[("after", "fallback", side, "range")]["lower"] < summary[("before", "fallback", side, "range")]["upper"]
+                         for side in sides)
+    require(halves_overlap, "the middle halves of the fallback input no longer overlap at every size")
+    twice = [median("before", condition, largest) for condition in ("plain", "fallback")]
+    return f"""# The range check session
+
+Masked reduction rejects an input whose selected absolute sum could leave the binary64 range. That check, `detail::reduction_range` in [`{run_range_check.HEADER}`](../{run_range_check.HEADER}), now compares every selected value with one bound before it runs its loop. One session on {day} timed the check with and without the bound under a [protocol](range-check-protocol.json) committed before its first sample. At 1024 by 1024 the median fell from {us(median('before', 'plain', largest), 1)} to {us(median('after', 'plain', largest), 1)} us on the benchmark's own input, and over the three sizes the old median is {float(min(ratios)):.1f} to {float(max(ratios)):.1f} times the new one. When one selected value is too large for the bound, the loop still runs after the first pass, and the new median is then {float(min(slower)):.2f} to {float(max(slower)):.2f} times the old one.
+
+## What changed
+
+The loop walks the selected values in order and keeps an upper bound of their absolute sum, so each addition needs the one before it. The new first pass compares every selected absolute value with DBL_MAX / 8 / n, where n is the number of values. If none is larger, no partial sum can reach the limit, so the loop could not have thrown and does not run. If one is larger, the loop runs with its body unchanged. The function therefore raises the same errors with the same messages on the same inputs. [`tests/range_check.cpp`](../tests/range_check.cpp) compares the two on inputs at and one step over the bound, on both sides of the range and at lengths around the block of 4096 values the pass reads at a time, and the header states why the bound is enough.
+
+## How the session ran
+
+The protocol and its [forecast](evidence/range-check-forecast.json) were committed at `{receipt['protocol_commit']}`. The session ran from {facts['started']:%H:%M:%S} to {facts['finished']:%H:%M:%S} UTC. The build before the change is commit `{before['commit']}` and the build after it is commit `{after['commit']}`, both made by {receipt['compiler']} in Release with the same settings from the same benchmark source, so the two programs differ by that header alone. Eight blocks ran in the order {', '.join(protocol['blocks'])}. Each block is one process that times check finite and then the range check, {protocol['iterations']} times for each input and size. Iteration 0 is kept and left out of every result, which leaves {warm} warm samples in each set.
+
+The plain input is the one the CUDA benchmark gives masked reduce. The fallback input puts 1e306 at its last selected index, which the bound rejects in its last block and the loop accepts. The [samples](evidence/range-check.csv) are kept as the session wrote them, and the [receipt](evidence/range-check-execution.json) names both binaries by SHA-256. The session ran on an {receipt['processor']} in a working desktop with no game open. The processor's load read {min(facts['loads'])} to {max(facts['loads'])} percent before the first block and after each one. The clock moved in steps of {facts['clock_step']:.0f} ns.
+
+## Results
+
+Every value is a median in microseconds with the middle half of its samples. Check finite is the same code in both builds, so its rows show how far this session moves a step that did not change. The old loop does the same work on both inputs, and at {largest} by {largest} its median is {us(twice[0])} us on the plain input and {us(twice[1])} us on the fallback input, {float(max(twice) / min(twice) - 1) * 100:.0f} percent apart. The protocol counts the change as faster only if the range check's median on the plain input is lower at all three sizes and, at 1024 by 1024, its upper quartile after the change lies below the lower quartile before it. Both hold.
+
+On the plain input:
+
+{medians_table(numbers, 'plain', sides)}
+
+On the fallback input, which decides nothing:
+
+{medians_table(numbers, 'fallback', sides)}
+
+The range check's median is higher after the change at every size there, and the middle halves of the two builds overlap at every size.
+
+## The predictions
+
+The forecast came from the [split probe session](cuda-split-results.md#check-input-of-masked-reduce). It expected the first pass to cost what check finite costs, and the fallback input to cost check finite and the loop together. A prediction misses when the measured median lies more than 25 percent of the prediction from it. The rules for the reasons were committed before the first sample. The one reason they allow is that the whole session moved, shown by the build before the change, and a miss they do not cover is not explained. Every prediction is in the [check table](evidence/range-check-forecast-check.csv).
+
+{tally['within']} of the {len(numbers['entries'])} predictions fell within 25 percent. The {misses} misses are the range check of the plain input after the change, where the first pass runs alone. It took {float(min(parts)) * 100:.0f} to {float(max(parts)) * 100:.0f} percent of the time the forecast gave it. The session did not move that far, so all {misses} are not explained.
+
+{misses_table(numbers)}
+
+## Limits
+
+This is one session with one compiler on one processor, in a working desktop whose load moved while it ran. It times the two checks alone, and nothing here is a claim about the complete call of masked reduction on the CPU, CUDA or SYCL path. The split page's check input times come from before the change and stay as they are. There are no hardware counters, so the page names no cause for any time.
+
+## Reproduce
+
+`python tools/report_range_check.py --check` checks the samples, the protocol and the forecast against the receipt, recomputes this page and the check table, and fails if either differs. `--write` regenerates both, and with no argument it prints the answers. `python tools/validate_evidence.py` runs the same check. None of them runs a workload.
+"""
+
+
+def outputs(root=ROOT):
+    data = load(root)
+    numbers = analyse(data)
+    return report(data, numbers), check_table(numbers)
+
+
 def answers(numbers):
     lines = [f"faster by the protocol's rule: {'yes' if numbers['faster'] else 'no'}"]
     for (build, condition, side, step), v in numbers["summary"].items():
@@ -133,8 +274,22 @@ def answers(numbers):
 
 
 def main(argv=None):
-    argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args(argv)
-    print(answers(analyse(load())))
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true")
+    mode.add_argument("--check", action="store_true")
+    args = parser.parse_args(argv)
+    if not (args.write or args.check):
+        print(answers(analyse(load())))
+        return 0
+    page, table = outputs()
+    for name, expected in ((PAGE, page), (TABLE, table)):
+        path = ROOT / name
+        if args.write:
+            path.write_text(expected, encoding="utf-8", newline="\n")
+        else:
+            require(path.exists() and path.read_text(encoding="utf-8") == expected, f"stale generated output: {name}")
+    print("24 range check predictions beside their measurements: inputs, page and check table passed")
     return 0
 
 
