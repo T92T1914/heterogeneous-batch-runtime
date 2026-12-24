@@ -17,6 +17,7 @@ SAMPLES = EVIDENCE / "range-check.csv"
 PROTOCOL = Path("docs") / "range-check-protocol.json"
 FORECAST = EVIDENCE / "range-check-forecast.json"
 HEADER = "include/hbr/detail/validation.hpp"
+BENCHMARK = "tools/range_check_benchmark.cpp"
 
 
 def lf(path):
@@ -55,14 +56,16 @@ def slower_sample(data):
     return head + b"," + str(int(last) + 1_000_000).encode() + b"\n"
 
 
-def slower_after_build(data):
-    """Every range check of the after build made ten times longer, with every row still in the plan."""
-    lines = data.decode("utf-8").splitlines()
-    rows = list(csv.DictReader(lines))
-    for row in rows:
-        if row["build"] == "after":
-            row["range_ns"] = str(int(row["range_ns"]) * 10)
-    return ("\n".join([lines[0]] + [",".join(row.values()) for row in rows]) + "\n").encode("utf-8")
+def longer(chosen, factor):
+    """Every range check of the chosen rows made longer by a whole factor, with every row still in the plan."""
+    def change(data):
+        lines = data.decode("utf-8").splitlines()
+        rows = list(csv.DictReader(lines))
+        for row in rows:
+            if chosen(row):
+                row["range_ns"] = str(int(row["range_ns"]) * factor)
+        return ("\n".join([lines[0]] + [",".join(row.values()) for row in rows]) + "\n").encode("utf-8")
+    return change
 
 
 def test_the_retained_session_passes(tmp_path):
@@ -94,7 +97,8 @@ def test_a_changed_receipt_fails_against_the_pinned_hash(tmp_path):
 @pytest.mark.parametrize("change, message", [
     (lambda d: d.replace(b"\n0,before,", b"\n0,after,", 1), "do not follow the protocol's plan"),
     (lambda d: b"\n".join(d.split(b"\n")[:-2]) + b"\n", "do not follow the protocol's plan"),
-    (slower_after_build, "not faster by the protocol's rule"),
+    (longer(lambda row: row["build"] == "after", 10), "not faster by the protocol's rule"),
+    (longer(lambda row: (row["block"], row["condition"], row["side"]) == ("1", "plain", "256"), 2), "results page differs"),
 ])
 def test_changed_samples_fail_with_every_hash_rewritten(tmp_path, change, message):
     root = split.copy(tmp_path)
@@ -104,8 +108,8 @@ def test_changed_samples_fail_with_every_hash_rewritten(tmp_path, change, messag
 
 
 @pytest.mark.parametrize("change, message", [
-    (lambda r: r.update(status="failed"), "did not pass"),
-    (lambda r: r["blocks"][5].update(exit_code=1), "did not pass"),
+    (lambda r: r.update(status="failed"), "the range check session did not pass"),
+    (lambda r: r["blocks"][5].update(exit_code=1), "a block of the range check session did not pass"),
     (lambda r: r["builds"]["after"].update(header_blob=r["builds"]["before"]["header_blob"]), "another header"),
     (lambda r: r["builds"]["before"].update(commit="0" * 40), "results page differs"),
     (lambda r: r["loads"].pop(), "load reading is missing"),
@@ -127,11 +131,12 @@ def test_a_changed_protocol_or_forecast_fails(tmp_path, name, message):
     assert message in split.failure(root)
 
 
-def test_a_header_other_than_the_timed_one_fails(tmp_path):
+@pytest.mark.parametrize("name", [HEADER, BENCHMARK])
+def test_a_source_other_than_the_timed_one_fails(tmp_path, name):
     root = split.copy(tmp_path)
-    path = root / HEADER
+    path = root / name
     path.write_bytes(lf(path) + b"// one more line\n")
-    assert "no longer the one the session timed" in split.failure(root)
+    assert f"{name} is no longer the one the range check session timed" in split.failure(root)
 
 
 @pytest.mark.parametrize("name, message", [("range-check-results.md", "range check results page differs"),
@@ -159,6 +164,7 @@ def test_git_holds_the_protocol_before_the_session_and_both_timed_headers():
     for build in receipt["builds"].values():
         assert git("merge-base", "--is-ancestor", commit, build["commit"]).returncode == 0
         assert git("rev-parse", f"{build['commit']}:{HEADER}").stdout.strip() == build["header_blob"]
+        assert git("rev-parse", f"{build['commit']}:{BENCHMARK}").stdout.strip() == receipt["benchmark_blob"]
     for path in (SAMPLES, RECEIPT):
         added = git("log", "--diff-filter=A", "--format=%H", "--", path.as_posix()).stdout.split()
         if not added:
@@ -166,3 +172,4 @@ def test_git_holds_the_protocol_before_the_session_and_both_timed_headers():
         # The commit that first added the samples comes after the build the session timed.
         assert git("merge-base", "--is-ancestor", receipt["builds"]["after"]["commit"], added[-1]).returncode == 0
         assert added[-1] != receipt["builds"]["after"]["commit"]
+        assert f"`{added[-1]}`" in (ROOT / "docs" / "range-check-results.md").read_text(encoding="utf-8")

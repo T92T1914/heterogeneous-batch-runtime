@@ -43,6 +43,8 @@ PAGE = "docs/range-check-results.md"
 TABLE = "docs/evidence/range-check-forecast-check.csv"
 TABLE_HEADER = ["build", "condition", "side", "step", "from", "predicted_ms", "measured_ms", "error", "miss", "reason",
                 "session_rule_ms"]
+# The commit that added the samples. Its message records the contract tests that ran right before the session.
+SAMPLES_COMMIT = "17076f2de7f4afdd28a55c34ed3c9e6216cd7d26"
 STEP_NAMES = {"finite": "check finite", "range": "range check"}
 
 
@@ -144,8 +146,8 @@ def medians_table(numbers, condition, sides):
         for side in sides:
             before, after = (numbers["summary"][(b, condition, side, step)] for b in ("before", "after"))
             ratio = f"{float(before['median'] / after['median']):.2f}" if after["median"] else "none"
-            rows.append(f"| {STEP_NAMES[step]} | {side} | {us(before['median'])} | {us(before['lower'])} to {us(before['upper'])} | "
-                        f"{us(after['median'])} | {us(after['lower'])} to {us(after['upper'])} | {ratio} |")
+            rows.append(f"| {STEP_NAMES[step]} | {side} | {us(before['median'])} | {us(before['lower'], 3)} to {us(before['upper'], 3)} | "
+                        f"{us(after['median'])} | {us(after['lower'], 3)} to {us(after['upper'], 3)} | {ratio} |")
     return "\n".join(rows)
 
 
@@ -163,8 +165,7 @@ def session_facts(data):
     steps = {b["clock_step_ns"] for b in blocks}
     require(len(steps) == 1, "the blocks saw different clock steps, which the page does not say")
     return {"started": utc(receipt["started_utc"]), "finished": utc(receipt["finished_utc"]),
-            "loads": [item["load_percent"] for item in loads], "clock_step": steps.pop(),
-            "clock_reads": [b["clock_read_ns"] for b in blocks]}
+            "loads": [item["load_percent"] for item in loads], "clock_step": steps.pop()}
 
 
 def misses_table(numbers):
@@ -205,24 +206,41 @@ def report(data, numbers):
     halves_overlap = all(summary[("after", "fallback", side, "range")]["lower"] < summary[("before", "fallback", side, "range")]["upper"]
                          for side in sides)
     require(halves_overlap, "the middle halves of the fallback input no longer overlap at every size")
-    twice = [median("before", condition, largest) for condition in ("plain", "fallback")]
+    # Two readings of what this session moves by itself: the old loop on two inputs it does the same work on, and
+    # check finite, whose code did not change.
+    gaps = {}
+    for side in sides:
+        two = [median("before", condition, side) for condition in ("plain", "fallback")]
+        gaps[side] = max(two) / min(two) - 1
+    unchanged = [[median(build, condition, side, "finite") for build in ("before", "after")]
+                 for condition in protocol["conditions"] for side in sides]
+    finite_moved = max(max(pair) / min(pair) - 1 for pair in unchanged)
+    under_gap = [side for side, ratio in zip(sides, slower) if ratio - 1 < gaps[side]]
+    require(under_gap == [min(sides)], "the sizes whose fallback rise is smaller than the old loop's own gap changed")
+    load = f"{min(facts['loads'])} to {max(facts['loads'])} percent"
+    steps_at_smallest = median("after", "plain", min(sides)) * 10 ** 6 / Fraction(facts["clock_step"])
+
+    def percent(value):
+        return f"{float(value) * 100:.0f}"
     return f"""# The range check session
 
-Masked reduction rejects an input whose selected absolute sum could leave the binary64 range. That check, `detail::reduction_range` in [`{run_range_check.HEADER}`](../{run_range_check.HEADER}), now compares every selected value with one bound before it runs its loop. One session on {day} timed the check with and without the bound under a [protocol](range-check-protocol.json) committed before its first sample. At 1024 by 1024 the median fell from {us(median('before', 'plain', largest), 1)} to {us(median('after', 'plain', largest), 1)} us on the benchmark's own input, and over the three sizes the old median is {float(min(ratios)):.1f} to {float(max(ratios)):.1f} times the new one. When one selected value is too large for the bound, the loop still runs after the first pass, and the new median is then {float(min(slower)):.2f} to {float(max(slower)):.2f} times the old one.
+Masked reduction rejects an input whose selected absolute sum could leave the binary64 range. That check, `detail::reduction_range` in [`{run_range_check.HEADER}`](../{run_range_check.HEADER}), used to walk every selected value in one loop. It now makes a faster first pass, and the loop runs only when that pass finds a value too large for its bound. One session on {day} timed the check with and without the first pass under a [protocol](range-check-protocol.json) committed before its first sample, on a working desktop with processor load readings of {load}. At 1024 by 1024 the median fell from {us(median('before', 'plain', largest))} to {us(median('after', 'plain', largest))} us on the benchmark's own input, and over the three sizes the old median is {float(min(ratios)):.1f} to {float(max(ratios)):.1f} times the new one. With one value over the bound at the last selected index, the first pass reads everything before the loop runs, and the new median is {float(min(slower)):.2f} to {float(max(slower)):.2f} times the old one.
 
 ## What changed
 
-The loop walks the selected values in order and keeps an upper bound of their absolute sum, so each addition needs the one before it. The new first pass compares every selected absolute value with DBL_MAX / 8 / n, where n is the number of values. If none is larger, no partial sum can reach the limit, so the loop could not have thrown and does not run. If one is larger, the loop runs with its body unchanged. The function therefore raises the same errors with the same messages on the same inputs. [`tests/range_check.cpp`](../tests/range_check.cpp) compares the two on inputs at and one step over the bound, on both sides of the range and at lengths around the block of 4096 values the pass reads at a time, and the header states why the bound is enough.
+The loop walks the selected values in order and keeps an upper estimate of their absolute sum, so each addition needs the one before it. The first pass compares every selected absolute value with DBL_MAX / 8 / n, where n is the number of values, and carries nothing from one value to the next. It reads 4096 values at a time and stops after the first group that holds a selected value over that bound, NaN or infinity. If every selected value is at or under the bound, no partial sum can leave the binary64 range, so the loop could not have thrown and does not run. Otherwise the loop runs with its body unchanged. The function therefore raises the same errors with the same messages on the same inputs. The header states why the bound is enough.
+
+[`tests/range_check.cpp`](../tests/range_check.cpp) compares what the function and the loop raise on inputs at the bound and one step over it, on both sides of the range and at lengths around 4096. The contract tests are the same at both timed commits. They and that test passed on the same computer right before the session, as the message of commit `{SAMPLES_COMMIT}` records.
 
 ## How the session ran
 
-The protocol and its [forecast](evidence/range-check-forecast.json) were committed at `{receipt['protocol_commit']}`. The session ran from {facts['started']:%H:%M:%S} to {facts['finished']:%H:%M:%S} UTC. The build before the change is commit `{before['commit']}` and the build after it is commit `{after['commit']}`, both made by {receipt['compiler']} in Release with the same settings from the same benchmark source, so the two programs differ by that header alone. Eight blocks ran in the order {', '.join(protocol['blocks'])}. Each block is one process that times check finite and then the range check, {protocol['iterations']} times for each input and size. Iteration 0 is kept and left out of every result, which leaves {warm} warm samples in each set.
+The protocol and its [forecast](evidence/range-check-forecast.json) were committed at `{receipt['protocol_commit']}`. The session ran from {facts['started']:%H:%M:%S} to {facts['finished']:%H:%M:%S} UTC. The build before the change is commit `{before['commit']}` and the build after it is commit `{after['commit']}`, both made by {receipt['compiler']} in Release with the same settings from the same benchmark source, so the two programs differ by that header alone. Eight blocks ran in the order {', '.join(protocol['blocks'])}. Each block is one process that times check finite, which rejects NaN and infinity, and then the range check, {protocol['iterations']} times for each input and size. Iteration 0 is kept and left out of every result, which leaves {warm} warm samples in each set.
 
-The plain input is the one the CUDA benchmark gives masked reduce. The fallback input puts 1e306 at its last selected index, which the bound rejects in its last block and the loop accepts. The [samples](evidence/range-check.csv) are kept as the session wrote them, and the [receipt](evidence/range-check-execution.json) names both binaries by SHA-256. The session ran on an {receipt['processor']} in a working desktop with no game open. The processor's load read {min(facts['loads'])} to {max(facts['loads'])} percent before the first block and after each one. The clock moved in steps of {facts['clock_step']:.0f} ns.
+The plain input is the one the CUDA benchmark gives masked reduce. The fallback input puts 1e306 at its last selected index, so the first pass reads every value before it fails, and the loop then accepts the input. The [samples](evidence/range-check.csv) are kept as the session wrote them, and the [receipt](evidence/range-check-execution.json) names both binaries by SHA-256. The processor was an {receipt['processor']}, on a working desktop with no game open. The processor's load read {load} before the first block and after each one. The clock moved in steps of {facts['clock_step']:.0f} ns.
 
 ## Results
 
-Every value is a median in microseconds with the middle half of its samples. Check finite is the same code in both builds, so its rows show how far this session moves a step that did not change. The old loop does the same work on both inputs, and at {largest} by {largest} its median is {us(twice[0])} us on the plain input and {us(twice[1])} us on the fallback input, {float(max(twice) / min(twice) - 1) * 100:.0f} percent apart. The protocol counts the change as faster only if the range check's median on the plain input is lower at all three sizes and, at 1024 by 1024, its upper quartile after the change lies below the lower quartile before it. Both hold.
+Every value is a median in microseconds with the middle half of its samples, measured on a working desktop with load readings of {load}. A size of 32 means 32 by 32 values. Check finite is the same code in both builds, and its median still moved by up to {percent(finite_moved)} percent. The old loop does the same work on both inputs, and its two medians lie {', '.join(percent(gaps[side]) for side in sides[:-1])} and {percent(gaps[largest])} percent apart at the three sizes. Differences of that size are within what the session moves by itself.\n\nThe protocol counts the change as faster only if the range check's median on the plain input is lower at all three sizes and, at 1024 by 1024, its upper quartile after the change lies below the lower quartile before it. Both hold. The protocol also asks that every error stays, which rests on the tests above and the argument in the header. The change therefore stays in the code.
 
 On the plain input:
 
@@ -232,19 +250,19 @@ On the fallback input, which decides nothing:
 
 {medians_table(numbers, 'fallback', sides)}
 
-The range check's median is higher after the change at every size there, and the middle halves of the two builds overlap at every size.
+The range check's median is higher after the change at every size there, and the middle halves of the two builds overlap at every size. At {under_gap[0]} the rise is smaller than the gap between the old loop's own two medians.
 
 ## The predictions
 
 The forecast came from the [split probe session](cuda-split-results.md#check-input-of-masked-reduce). It expected the first pass to cost what check finite costs, and the fallback input to cost check finite and the loop together. A prediction misses when the measured median lies more than 25 percent of the prediction from it. The rules for the reasons were committed before the first sample. The one reason they allow is that the whole session moved, shown by the build before the change, and a miss they do not cover is not explained. Every prediction is in the [check table](evidence/range-check-forecast-check.csv).
 
-{tally['within']} of the {len(numbers['entries'])} predictions fell within 25 percent. The {misses} misses are the range check of the plain input after the change, where the first pass runs alone. It took {float(min(parts)) * 100:.0f} to {float(max(parts)) * 100:.0f} percent of the time the forecast gave it. The session did not move that far, so all {misses} are not explained.
+{tally['within']} of the {len(numbers['entries'])} predictions fell within 25 percent. The {misses} misses are the range check of the plain input after the change, where the first pass runs alone. It took {percent(min(parts))} to {percent(max(parts))} percent of the time the forecast gave it. The session did not move that far, so all {misses} are not explained.
 
 {misses_table(numbers)}
 
 ## Limits
 
-This is one session with one compiler on one processor, in a working desktop whose load moved while it ran. It times the two checks alone, and nothing here is a claim about the complete call of masked reduction on the CPU, CUDA or SYCL path. The split page's check input times come from before the change and stay as they are. There are no hardware counters, so the page names no cause for any time.
+This is one session with one compiler on one processor, on a working desktop whose load moved while it ran. The new median at {min(sides)} by {min(sides)} on the plain input is {float(steps_at_smallest):.0f} steps of the clock, so its ratio is rough. The fallback input is one case, with its large value last. An input whose large value comes earlier makes a shorter first pass and was not timed. The session times the two checks alone, and nothing here is a claim about the complete call of masked reduction on the CPU, CUDA or SYCL path. The split page's check input times come from before the change and stay as they are. There are no hardware counters, so the page names no cause for any time.
 
 ## Reproduce
 

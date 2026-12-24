@@ -459,8 +459,8 @@ print('192 split predictions beside their measurements: the page, the check tabl
 # the receipt are pinned here with LF line ends as git keeps them. tools/report_range_check.py refuses
 # a protocol, a forecast or samples the receipt does not vouch for, a block that did not pass, a header
 # the protocol does not name and a row out of the plan, and it makes the results page and the check
-# table. The page says what the function does now, so the header of this tree must still be the one the
-# after build timed.
+# table. The page says what the function does now and that both builds shared one benchmark, so the header
+# and the benchmark of this tree must still be the ones the session timed.
 RANGE_CHECK_SHA256 = {'range-check.csv': '5d0dd749624343414084d7b4d1e24f26790dfffeffb67d48b90f2a7640a8e386',
                       'range-check-execution.json': 'fc91dd539191900b1df555133d2451f648691576f0c7fc2a2d83daf833b163b3'}
 for name, expected in RANGE_CHECK_SHA256.items():
@@ -471,16 +471,15 @@ report_range_check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(report_range_check)
 range_check = report_range_check.load(root.parents[1])
 range_receipt = range_check['receipt']
-range_header = (root.parents[1] / report_range_check.run_range_check.HEADER).read_bytes().replace(b'\r\n', b'\n')
-if hashlib.sha1(b'blob %d\0' % len(range_header) + range_header).hexdigest() != range_receipt['builds']['after']['header_blob']:
-    raise ValueError('The range check header is no longer the one the session timed after the change')
+for path, blob in ((report_range_check.run_range_check.HEADER, range_receipt['builds']['after']['header_blob']),
+                   (report_range_check.run_range_check.BENCHMARK, range_receipt['benchmark_blob'])):
+    data = (root.parents[1] / path).read_bytes().replace(b'\r\n', b'\n')
+    if hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest() != blob:
+        raise ValueError(f'{path} is no longer the one the range check session timed')
 range_page, range_table = report_range_check.outputs(root.parents[1])
 if (root.parent / 'range-check-results.md').read_text(encoding='utf-8') != range_page:
     raise ValueError('The range check results page differs from the session and its forecast')
 if (root / 'range-check-forecast-check.csv').read_text(encoding='utf-8') != range_table:
     raise ValueError('The range check table differs from the session and its forecast')
-for value in (range_receipt['protocol_commit'], *(build['commit'] for build in range_receipt['builds'].values())):
-    if value not in range_page:
-        raise ValueError(f'The range check results page does not cite {value}')
 print(f"{len(range_receipt['blocks'])} range check blocks with {len(range_check['rows'])} rows and 24 predictions beside "
-      'their measurements: the hashes, the receipt, the timed header, the page and the check table passed')
+      'their measurements: the hashes, the receipt, the timed header and benchmark, the page and the check table passed')

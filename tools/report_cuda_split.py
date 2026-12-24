@@ -600,8 +600,8 @@ def readme_sentences(numbers):
             f"calls took {us([context[c]['context'] for c in contexts])} through the reuse context "
             f"`CudaHistogramContext` against {us([context[c]['probe'] for c in contexts])} without it in the probe build.",
             f"The host range check of masked reduce took {min(shares):.1%} to {max(shares):.1%} of its input checks at every "
-            f"size, before a [faster first pass](docs/range-check-results.md) went in front of it, and {within} of the "
-            f"session's {len(entries)} predictions fell within 25%.")
+            f"size, before a [first pass](docs/range-check-results.md) made it faster on the benchmark's input "
+            f"and slower on an input the pass rejects, and {within} of the session's {len(entries)} predictions fell within 25%.")
 
 
 def outputs(root=ROOT):
