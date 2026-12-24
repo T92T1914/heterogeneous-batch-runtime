@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "target": "docs/finite-check-protocol.json",
+  "written_before": "the first sample of that session. The commit that adds this file is older than the session, which the session's receipt records by revision",
+  "predicts": "the median of the warm samples of check finite or the range check on the host clock, for one build and size of the plain input, in milliseconds",
+  "miss_line": 0.25,
+  "source_session": {
+    "page": "docs/range-check-results.md",
+    "build": "after",
+    "input": "plain",
+    "receipt": "docs/evidence/range-check-execution.json",
+    "commit": "c225153bccad9eb439da27dd89a29b1e1792fa27",
+    "csv_sha256": "5d0dd749624343414084d7b4d1e24f26790dfffeffb67d48b90f2a7640a8e386"
+  },
+  "published_ms": {
+    "32": {
+      "check finite": 0.0018,
+      "range check": 0.0006
+    },
+    "256": {
+      "check finite": 0.0942,
+      "range check": 0.0271
+    },
+    "1024": {
+      "check finite": 1.621,
+      "range check": 0.4595
+    }
+  },
+  "rules": {
+    "check finite": "the published check finite after the range check change at the same size, the same loop over the same values",
+    "range check": "the published range check after its change at the same size, the same code over the same values",
+    "range check scaled by instructions": "the published range check times 13 over 44, the instructions the new check runs for four values over those the first pass runs, as the protocol gives them"
+  },
+  "predictions": [
+    {
+      "build": "before",
+      "condition": "plain",
+      "side": 32,
+      "step": "finite",
+      "predicted_ms": 0.0018,
+      "from": "check finite"
+    },
+    {
+      "build": "before",
+      "condition": "plain",
+      "side": 32,
+      "step": "range",
+      "predicted_ms": 0.0006,
+      "from": "range check"
+    },
+    {
+      "build": "before",
+      "condition": "plain",
+      "side": 256,
+      "step": "finite",
+      "predicted_ms": 0.0942,
+      "from": "check finite"
+    },
+    {
+      "build": "before",
+      "condition": "plain",
+      "side": 256,
+      "step": "range",
+      "predicted_ms": 0.0271,
+      "from": "range check"
+    },
+    {
+      "build": "before",
+      "condition": "plain",
+      "side": 1024,
+      "step": "finite",
+      "predicted_ms": 1.621,
+      "from": "check finite"
+    },
+    {
+      "build": "before",
+      "condition": "plain",
+      "side": 1024,
+      "step": "range",
+      "predicted_ms": 0.4595,
+      "from": "range check"
+    },
+    {
+      "build": "after",
+      "condition": "plain",
+      "side": 32,
+      "step": "finite",
+      "predicted_ms": 0.0001773,
+      "from": "range check scaled by instructions"
+    },
+    {
+      "build": "after",
+      "condition": "plain",
+      "side": 32,
+      "step": "range",
+      "predicted_ms": 0.0006,
+      "from": "range check"
+    },
+    {
+      "build": "after",
+      "condition": "plain",
+      "side": 256,
+      "step": "finite",
+      "predicted_ms": 0.0080068,
+      "from": "range check scaled by instructions"
+    },
+    {
+      "build": "after",
+      "condition": "plain",
+      "side": 256,
+      "step": "range",
+      "predicted_ms": 0.0271,
+      "from": "range check"
+    },
+    {
+      "build": "after",
+      "condition": "plain",
+      "side": 1024,
+      "step": "finite",
+      "predicted_ms": 0.1357614,
+      "from": "range check scaled by instructions"
+    },
+    {
+      "build": "after",
+      "condition": "plain",
+      "side": 1024,
+      "step": "range",
+      "predicted_ms": 0.4595,
+      "from": "range check"
+    }
+  ]
+}
