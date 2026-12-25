@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "purpose": "Find out what the two faster host checks did to a complete call, on the CPU and on CUDA. Pull requests 85 and 93 made the range check and the check for NaN and infinity 7.5 and 9.8 times faster at 1024 by 1024, each timed alone, and no complete call has been timed since. One session times the complete calls of masked reduce, the stencil and the histogram in a build from before both changes and a build from after them. Every prediction is in docs/evidence/complete-call-forecast.json, written from published sessions before the first sample",
+  "evidence_name": "complete-call",
+  "builds": {
+    "before": {
+      "commit": "0d1e7d66ad3fcaa15878968289d19b77bc000d0b",
+      "role": "the last commit of main before pull request 85, with both old checks",
+      "sources": {
+        "src": "f04193cbb03b109fe671121f49f8049f8ad983aa",
+        "include": "67aecdfa13bbd5b188fe12bc27d1138930787f84",
+        "CMakeLists.txt": "6854158add4232bcd5829943d1b7df12d5f0960b",
+        "tools/cuda_benchmark.cpp": "fe48409066cdc02d379fbdc3e0069724eb774fdc",
+        "tools/range_check_benchmark.cpp": "5b314de47ac56a0d749e4d65a9b4e25327a7105c"
+      },
+      "targets": {
+        "call": "hbr_cuda_bench",
+        "check": "hbr_range_check_bench"
+      },
+      "check_inputs": [
+        "plain",
+        "fallback"
+      ]
+    },
+    "after": {
+      "role": "main with this protocol, which holds both new checks. No commit is named, because the protocol cannot hold the commit that adds it. Any commit of main that holds this protocol and the git ids below will do. The ids fix every file the two programs are built from, and the receipt records the commit",
+      "sources": {
+        "src": "01beecd62e62334ba65b402605ec11ab9f9e663d",
+        "include": "72094eaed5371833586ef6993310ba06fde723d4",
+        "CMakeLists.txt": "bcf395acacc055bd80050bf4ac93ab43e77f896b",
+        "tools/cuda_benchmark.cpp": "fe48409066cdc02d379fbdc3e0069724eb774fdc",
+        "tools/finite_check_benchmark.cpp": "4ce903c0bf4d8ff8ed46eecb32a736fa5827c052"
+      },
+      "targets": {
+        "call": "hbr_cuda_bench",
+        "check": "hbr_finite_check_bench"
+      },
+      "check_inputs": [
+        "plain",
+        "rejected"
+      ]
+    },
+    "sources": "the ids git gives the src and include folders and the files at the commit of each tree. tools/cuda_benchmark.cpp has one id in both builds. Between the two revisions src and include differ in the two checks and their callers alone, and CMakeLists.txt adds the finite check benchmark and two tests and changes the version number",
+    "same_build": "each tree is configured in its own build/cuda folder with -G Ninja -DCMAKE_BUILD_TYPE=Release -DHBR_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=89. The runner refuses to start unless CMake recorded one host compiler, one CUDA compiler, one generator and the same flags and options for both, neither build has a sanitizer, a dry run of each build finds no work to do, and every contract test of each build passes on the measuring computer. The split session, which the forecast is made from, was built by MSVC 19.44.35228.0 and nvcc 13.2.86, and the page states any other compiler in this session as a difference"
+  },
+  "blocks": [
+    "before",
+    "after",
+    "after",
+    "before",
+    "before",
+    "after",
+    "after",
+    "before",
+    "before",
+    "after",
+    "after",
+    "before",
+    "before",
+    "after",
+    "after",
+    "before",
+    "before",
+    "after",
+    "after",
+    "before",
+    "before",
+    "after",
+    "after",
+    "before",
+    "before",
+    "after",
+    "after",
+    "before",
+    "before",
+    "after",
+    "after",
+    "before"
+  ],
+  "block_reason": "sixteen blocks of each build in an order fixed before any sample. The order before, after, after, before is the same read forwards and backwards, and it runs eight times, so a slow drift over the session falls on both builds alike",
+  "run": "each block is two processes of the block's own build, one after the other. hbr_cuda_bench --run writes the 180 rows of docs/cuda-protocol.json in the benchmark's own order: three sizes and six iterations of every condition on the CPU with up to two threads and on CUDA. The host check benchmark then times the checks alone on the values and the mask masked reduce gets, 21 iterations for each input and size",
+  "square_sides": [
+    32,
+    256,
+    1024
+  ],
+  "iterations": 6,
+  "run_rows": 180,
+  "check_iterations": 21,
+  "warm_iterations": "iterations 1 and up of every process, so 80 warm samples of each complete call and 320 of each check for each build. Iteration 0 is kept and left out of every result, as on the earlier pages",
+  "timing": {
+    "complete_call": "host_total_ms, one std::chrono::steady_clock interval around the whole call for the CPU and CUDA alike, with validation, allocations, copies, launch, synchronization, result destruction and CUDA cleanup inside. The bytes start and end in host memory",
+    "checks": "finite_ns and range_ns of the host check benchmarks. The before build runs tools/range_check_benchmark.cpp, whose finite check is a copy of the old loop in src/cuda.cu. The after build runs tools/finite_check_benchmark.cpp, which times the header the library uses. Only the plain input counts. The second input each benchmark runs, fallback or rejected, is kept and answers no question here",
+    "units": "the benchmark writes milliseconds that come from whole nanoseconds. The analysis turns them back into whole nanoseconds and refuses a value that is not one"
+  },
+  "statistics": "the median and the quartiles of a set of warm samples are statistics.quantiles(samples, n=4, method=\"inclusive\") in Python, taken over whole nanoseconds in exact fractions. The middle half of a set runs from its lower to its upper quartile",
+  "analysis": "tools/report_complete_call.py, committed with this protocol, holds every rule below as code. The page that shows the results may add words and tables. It may not change a rule",
+  "faster": "a complete call is faster after the change when its median is lower and its upper quartile after the change lies below its lower quartile before it, and slower when the same holds the other way round. Otherwise the two builds are not apart. The rule is applied to each condition and size by itself, and the page gives no verdict over all of them",
+  "control": "the histogram calls neither check, so what its medians move by is what the session and the rebuild move by themselves. A histogram call that comes out faster or slower is that movement and no effect of the checks. For each condition of masked reduce and the stencil, the control is the largest relative move of a median among the histogram conditions of the same size, the two CPU conditions for a CPU call and the four CUDA conditions for a CUDA call. When the control moved by as much as the condition or more, the page says the session cannot tell, whatever the faster rule gives",
+  "share": "the share of a complete call the host checks held is the median time of the checks the workload makes, from the host check benchmark of the same build and size, over the median complete call. Masked reduce makes both checks, summed for each iteration before the median, and the stencil makes the check for NaN and infinity alone. The checks are timed beside the calls and not inside them, and a check timed alone can take longer than inside a call. When a share comes out at 100 percent or more, the page gives both times and says the session cannot give that share",
+  "order": "for each CUDA condition and the CPU call on the same input, one of the two is ahead in a build when their middle halves lie apart, and the two are level otherwise. The order changed when each build has one ahead and they differ, and it held when they agree. When either build is level the page says the session cannot tell. The forecast's expected backend is judged for each build apart from that. It is right when that backend is ahead, wrong when the other one is, and open when the two are level",
+  "forecast": {
+    "file": "docs/evidence/complete-call-forecast.json",
+    "script": "python tools/forecast_complete_call.py --write writes it, and the same script with no argument checks it. The complete calls and the check input steps come from the split session of December 16, 2026, whose src, include and benchmark are those of the before build. The new checks come from the finite check session of December 24, 2026. The two were not timed alike. The published step was timed inside a CUDA call and the new checks alone in a loop. Timed alone in the range check session, whose processor load read 33 to 62 percent, the old checks of masked reduce took 5,299.6 us at 1024 by 1024, against 4,239.0 us for the step the forecast takes off",
+    "rule": "60 predictions, one for each build, condition and size, each a median of warm samples in milliseconds. A prediction misses when the measured median lies more than 25 percent of the prediction from it, compared in exact fractions. The checks timed alone get no prediction, because the forecast is made from their published medians",
+    "order": "the forecast names the backend it expects to be faster in each build. It takes the same time off the CPU call and the CUDA call on one input, so it can never expect their order to change",
+    "reasons": "each miss gets the first reason that applies. Clock step: the measured median lies less than one step of the session's clock from the prediction, where the step is the largest any block saw. Session: the forecast's own rule, fed with this session's calls and checks in place of the published ones, gives a value the measurement lies within 25 percent of, and that value lies closer to the measurement than half the distance of the prediction. This session times the old and the new checks alone, so the value can also differ from the prediction because the published step was timed inside a call. The rule gives the call before the change for the before build and for the histogram in both builds, so a miss of the before build takes this reason unless the clock step carries it. Not explained: anything else"
+  },
+  "pcie_link": {
+    "generation": 4,
+    "width": 16,
+    "fields": [
+      "timestamp",
+      "pcie.link.gen.current",
+      "pcie.link.gen.max",
+      "pcie.link.gen.gpumax",
+      "pcie.link.gen.hostmax",
+      "pcie.link.width.current",
+      "pcie.link.width.max",
+      "utilization.gpu",
+      "memory.used"
+    ],
+    "interval_milliseconds": 50,
+    "readings": "tools/run_complete_call.py starts nvidia-smi after the quiet wait, waits for its first reading, runs the blocks, waits until at least one more reading arrives and then stops it. Every reading is kept in docs/evidence/complete-call-link.csv, marked before, during or after the session and with the block whose complete calls were running when it arrived, if any. The rule of docs/cuda-gen4-protocol.json qualifies the session, applied to the readings that arrived while complete calls were running, and at least one reading during the calls of every block has to show generation 4 with 16 lanes. The card may lower its link between the calls, so the other readings are kept and decide nothing"
+  },
+  "load": {
+    "rule": "the session goes ahead on a working desktop with no game running. The runner starts the first block only after three readings in a row with the processor under 30 percent and the card under 30 percent, eight seconds apart, and gives up without a sample after 60 readings",
+    "readings": "the runner reads LoadPercentage of Win32_Processor through PowerShell and the card's utilization through nvidia-smi before the first block and after every block, and keeps every reading in the receipt, the ones it waited on among them, and a reading that fails as its error",
+    "label": "every published result is labeled as measured on a working desktop, with the range of the processor and card readings before the first block and after each one stated beside it"
+  },
+  "limits": {
+    "measurement_timeout_seconds": 120,
+    "quiet_percent": 30,
+    "quiet_gpu_percent": 30,
+    "quiet_readings": 3,
+    "quiet_pause_seconds": 8,
+    "quiet_attempts": 60
+  },
+  "preconditions": [
+    "this protocol, the forecast, the runner and the analysis merged into main before collection, and the after tree on main",
+    "both trees clean under src, include, tools, tests, CMakeLists.txt and docs, with the commit and the git ids this protocol names",
+    "both builds up to date with their trees and every contract test of each passing, which the runner checks itself right before the session",
+    "no game running, checked privately against the process list right before the run starts",
+    "no other build, benchmark or GPU job recorded on this computer when the run starts"
+  ],
+  "environment": "record the processor, the card, the driver, the OS, both commits with their git ids, the git ids of the protocol, the forecast and its script, the runner and the analysis, the four binary SHA-256 values, which are read again after the last block and must not have changed, the host compiler and the CUDA compiler as CMake recorded them, the generator, flags and options of the builds, the hardware accelerated GPU scheduling setting as the registry holds it, and the start and end of the session in UTC. No driver, clock, power or scheduling setting is changed. The process list stays in a private record outside the repository",
+  "claims_nothing_about": [
+    "any other card, processor, compiler, driver, driver model or operating system",
+    "the SYCL path, which makes the same two checks and is not timed here",
+    "an input the checks reject, or one whose values send the range check to its old loop",
+    "what the driver does inside any CUDA call",
+    "a cause for any difference from a published session"
+  ],
+  "decision": "retain every block and every sample, including a block that fails, a prediction that misses, a call that got slower and a CUDA call slower than the CPU. No answer changes the code. The page answers the five questions, whether each call is faster, what share the checks held, whether each prediction held, what the control moved by and whether the CPU against CUDA order changed, whichever way they fall",
+  "failure": "once the first block has started, a block that fails, a timeout or an interrupt still leaves the samples of every program that had ended and a receipt marked failed, so no attempt goes unrecorded. A failed or unqualified session keeps its files, and another attempt needs a new evidence name committed to this protocol before it starts. A sample taken before this protocol and its forecast were on main is set aside and named as such",
+  "historical_evidence": "leave every earlier protocol, result file and receipt unchanged. The results page of September 29, 2026 and the generation 4 page each gain one dated line that points to the page of this session"
+}
