@@ -1,0 +1,61 @@
+build,workload,side,distribution,backend,from,predicted_ms,measured_ms,error,miss,reason,session_rule_ms
+before,masked_reduce,32,uniform,cpu_optimized_2,published call,0.007300000,0.006500000,-0.1096,no,,0.006500000
+before,masked_reduce,32,uniform,cuda_baseline,published call,0.413500000,0.432100000,+0.0450,no,,0.432100000
+before,tile_histogram,32,uniform,cpu_optimized_2,published call,0.000600000,0.000600000,+0.0000,no,,0.000600000
+before,tile_histogram,32,uniform,cuda_baseline,published call,0.339700000,0.399050000,+0.1747,no,,0.399050000
+before,tile_histogram,32,uniform,cuda_shared,published call,0.360100000,0.407900000,+0.1327,no,,0.407900000
+before,stencil3x3,32,uniform,cpu_optimized_2,published call,0.074900000,0.091800000,+0.2256,no,,0.091800000
+before,stencil3x3,32,uniform,cuda_baseline,published call,0.389150000,0.413000000,+0.0613,no,,0.413000000
+before,tile_histogram,32,single_bin,cpu_optimized_2,published call,0.000600000,0.000600000,+0.0000,no,,0.000600000
+before,tile_histogram,32,single_bin,cuda_baseline,published call,0.368850000,0.396450000,+0.0748,no,,0.396450000
+before,tile_histogram,32,single_bin,cuda_shared,published call,0.409800000,0.417500000,+0.0188,no,,0.417500000
+before,masked_reduce,256,uniform,cpu_optimized_2,published call,0.408750000,0.418250000,+0.0232,no,,0.418250000
+before,masked_reduce,256,uniform,cuda_baseline,published call,0.760550000,0.824450000,+0.0840,no,,0.824450000
+before,tile_histogram,256,uniform,cpu_optimized_2,published call,0.092500000,0.101450000,+0.0968,no,,0.101450000
+before,tile_histogram,256,uniform,cuda_baseline,published call,0.436600000,0.418800000,-0.0408,no,,0.418800000
+before,tile_histogram,256,uniform,cuda_shared,published call,0.387850000,0.404600000,+0.0432,no,,0.404600000
+before,stencil3x3,256,uniform,cpu_optimized_2,published call,0.300150000,0.285500000,-0.0488,no,,0.285500000
+before,stencil3x3,256,uniform,cuda_baseline,published call,0.644200000,0.665300000,+0.0328,no,,0.665300000
+before,tile_histogram,256,single_bin,cpu_optimized_2,published call,0.080550000,0.113800000,+0.4128,yes,session,0.113800000
+before,tile_histogram,256,single_bin,cuda_baseline,published call,0.378500000,0.411050000,+0.0860,no,,0.411050000
+before,tile_histogram,256,single_bin,cuda_shared,published call,0.449200000,0.504700000,+0.1236,no,,0.504700000
+before,masked_reduce,1024,uniform,cpu_optimized_2,published call,5.113050000,5.071150000,-0.0082,no,,5.071150000
+before,masked_reduce,1024,uniform,cuda_baseline,published call,5.889050000,5.952900000,+0.0108,no,,5.952900000
+before,tile_histogram,1024,uniform,cpu_optimized_2,published call,0.465900000,0.318700000,-0.3159,yes,session,0.318700000
+before,tile_histogram,1024,uniform,cuda_baseline,published call,0.616250000,0.603050000,-0.0214,no,,0.603050000
+before,tile_histogram,1024,uniform,cuda_shared,published call,0.566800000,0.591200000,+0.0430,no,,0.591200000
+before,stencil3x3,1024,uniform,cpu_optimized_2,published call,5.282000000,5.111350000,-0.0323,no,,5.111350000
+before,stencil3x3,1024,uniform,cuda_baseline,published call,4.807000000,4.572950000,-0.0487,no,,4.572950000
+before,tile_histogram,1024,single_bin,cpu_optimized_2,published call,0.407550000,0.338150000,-0.1703,no,,0.338150000
+before,tile_histogram,1024,single_bin,cuda_baseline,published call,0.606750000,0.611000000,+0.0070,no,,0.611000000
+before,tile_histogram,1024,single_bin,cuda_shared,published call,0.647650000,0.682750000,+0.0542,no,,0.682750000
+after,masked_reduce,32,uniform,cpu_optimized_2,published call less the old checks plus the new checks,0.003000000,0.002400000,-0.2000,no,,0.002700000
+after,masked_reduce,32,uniform,cuda_baseline,published call less the old checks plus the new checks,0.409200000,0.444700000,+0.0868,no,,0.428300000
+after,tile_histogram,32,uniform,cpu_optimized_2,published call,0.000600000,0.000700000,+0.1667,no,,0.000600000
+after,tile_histogram,32,uniform,cuda_baseline,published call,0.339700000,0.413350000,+0.2168,no,,0.399050000
+after,tile_histogram,32,uniform,cuda_shared,published call,0.360100000,0.406650000,+0.1293,no,,0.407900000
+after,stencil3x3,32,uniform,cpu_optimized_2,published call less the old checks plus the new checks,0.073400000,0.097100000,+0.3229,yes,session,0.090400000
+after,stencil3x3,32,uniform,cuda_baseline,published call less the old checks plus the new checks,0.387650000,0.426100000,+0.0992,no,,0.411600000
+after,tile_histogram,32,single_bin,cpu_optimized_2,published call,0.000600000,0.000700000,+0.1667,no,,0.000600000
+after,tile_histogram,32,single_bin,cuda_baseline,published call,0.368850000,0.407850000,+0.1057,no,,0.396450000
+after,tile_histogram,32,single_bin,cuda_shared,published call,0.409800000,0.422050000,+0.0299,no,,0.417500000
+after,masked_reduce,256,uniform,cpu_optimized_2,published call less the old checks plus the new checks,0.175800000,0.157550000,-0.1038,no,,0.170100000
+after,masked_reduce,256,uniform,cuda_baseline,published call less the old checks plus the new checks,0.527600000,0.542550000,+0.0283,no,,0.576300000
+after,tile_histogram,256,uniform,cpu_optimized_2,published call,0.092500000,0.107600000,+0.1632,no,,0.101450000
+after,tile_histogram,256,uniform,cuda_baseline,published call,0.436600000,0.427000000,-0.0220,no,,0.418800000
+after,tile_histogram,256,uniform,cuda_shared,published call,0.387850000,0.419700000,+0.0821,no,,0.404600000
+after,stencil3x3,256,uniform,cpu_optimized_2,published call less the old checks plus the new checks,0.215400000,0.201050000,-0.0666,no,,0.198200000
+after,stencil3x3,256,uniform,cuda_baseline,published call less the old checks plus the new checks,0.559450000,0.574950000,+0.0277,no,,0.578000000
+after,tile_histogram,256,single_bin,cpu_optimized_2,published call,0.080550000,0.113350000,+0.4072,yes,session,0.113800000
+after,tile_histogram,256,single_bin,cuda_baseline,published call,0.378500000,0.413350000,+0.0921,no,,0.411050000
+after,tile_histogram,256,single_bin,cuda_shared,published call,0.449200000,0.503300000,+0.1204,no,,0.504700000
+after,masked_reduce,1024,uniform,cpu_optimized_2,published call less the old checks plus the new checks,1.454600000,0.872350000,-0.4003,yes,session,1.021000000
+after,masked_reduce,1024,uniform,cuda_baseline,published call less the old checks plus the new checks,2.230600000,1.842650000,-0.1739,no,,1.902750000
+after,tile_histogram,1024,uniform,cpu_optimized_2,published call,0.465900000,0.323000000,-0.3067,yes,session,0.318700000
+after,tile_histogram,1024,uniform,cuda_baseline,published call,0.616250000,0.610650000,-0.0091,no,,0.603050000
+after,tile_histogram,1024,uniform,cuda_shared,published call,0.566800000,0.612400000,+0.0805,no,,0.591200000
+after,stencil3x3,1024,uniform,cpu_optimized_2,published call less the old checks plus the new checks,3.921100000,3.687500000,-0.0596,no,,3.708300000
+after,stencil3x3,1024,uniform,cuda_baseline,published call less the old checks plus the new checks,3.446100000,3.129350000,-0.0919,no,,3.169900000
+after,tile_histogram,1024,single_bin,cpu_optimized_2,published call,0.407550000,0.356050000,-0.1264,no,,0.338150000
+after,tile_histogram,1024,single_bin,cuda_baseline,published call,0.606750000,0.627050000,+0.0335,no,,0.611000000
+after,tile_histogram,1024,single_bin,cuda_shared,published call,0.647650000,0.701750000,+0.0835,no,,0.682750000

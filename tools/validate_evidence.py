@@ -518,3 +518,30 @@ if (root.parents[1] / report_finite_check.TABLE).read_text(encoding='utf-8') != 
 print(f"{len(finite_receipt['blocks'])} finite check blocks with {len(finite_check['rows'])} rows and 12 predictions beside "
       'their measurements: the hashes, the receipt, the timed header and benchmark, the call sites, the page and the check '
       'table passed')
+
+# The complete call session under docs/complete-call-protocol.json: 32 blocks that time every complete call
+# and then the host checks alone, in a build from before both faster checks and a build of main with them.
+# The hashes of the samples, the link readings and the receipt are pinned here with LF line ends as git keeps
+# them. tools/report_complete_call.py has the rules and was committed with the protocol before the first
+# sample. It refuses files the receipt does not vouch for, a block that did not pass, a row out of the plan and
+# a link that does not qualify. The rules, the runner, the protocol, the forecast and its script must still have
+# the git ids the receipt records. tools/write_complete_call_page.py makes the page and the check table.
+COMPLETE_CALL_SHA256 = {'complete-call-calls.csv': '0a15fa6d4e27d318dd1bb163a7d3c38a97c21550ef5748eb15f1bc655359cd84',
+                        'complete-call-checks.csv': 'f7c078075ccb8e34607003405d4b8122944d121da9a8161f538c0eb8b8046027',
+                        'complete-call-link.csv': 'd1c50f40a6f231cf2931b78cc3c032bfcad0b7321d4ba81f22f49ac49738fb13',
+                        'complete-call-execution.json': '521a6ab7af89227cce2dc7536d3e19248dfecb5c719d37ad666783a81f86f5dc'}
+for name, expected in COMPLETE_CALL_SHA256.items():
+    if hashlib.sha256((root / name).read_bytes().replace(b'\r\n', b'\n')).hexdigest() != expected:
+        raise ValueError(f'Retained evidence changed: {name}')
+spec = importlib.util.spec_from_file_location('write_complete_call_page', Path(__file__).resolve().parent / 'write_complete_call_page.py')
+complete_call = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(complete_call)
+complete_page, complete_table = complete_call.outputs(root.parents[1])
+if (root.parents[1] / complete_call.PAGE).read_text(encoding='utf-8') != complete_page:
+    raise ValueError('The complete call results page differs from the session and its forecast')
+if (root.parents[1] / complete_call.TABLE).read_text(encoding='utf-8') != complete_table:
+    raise ValueError('The complete call check table differs from the session and its forecast')
+complete_session = complete_call.report.load(root.parents[1])
+print(f"{len(complete_session['receipt']['blocks'])} complete call blocks with {len(complete_session['calls'])} calls, "
+      f"{len(complete_session['checks'])} host checks and {len(complete_session['link'])} link readings, and 60 predictions beside "
+      'their measurements: the hashes, the receipt, the rules, the page and the check table passed')
