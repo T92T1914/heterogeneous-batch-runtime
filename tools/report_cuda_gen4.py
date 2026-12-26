@@ -347,6 +347,8 @@ def report(data, entries):
 
 Before I ran the [September CUDA protocol](cuda-protocol.json) again with the card's link at PCIe generation 4 and 16 lanes, I committed a forecast of what that run would measure. `tools/cost_model.py --forecast` fitted the three models of the [cost model page](cost-model.md) on all 18 September medians and predicted every condition twice. The unscaled forecast keeps the fitted terms as they are. The scaled forecast divides every term per byte by {ratio:.4f}, the ratio of the upload rates that the [generation 3](pinned-results.md) and [generation 4](pinned-gen4-results.md) pinned input runs measured with one binary. This page sets each of the {2 * len(entries)} predictions beside the median the run measured, on a working desktop at {load}.
 
+December 26, 2026: the [complete calls were timed again](complete-call-results.md) after the host checks of masked reduction and the stencil were made faster. The numbers on this page are from before that change.
+
 <picture>
   <source media="(max-width: 680px)" srcset="{FIGURE}-narrow.png">
   <img src="{FIGURE}.png" alt="Each forecast against its measured median, on log scales, for the upload, the download and the complete call of the six CUDA conditions at three sizes. Filled dots are the scaled forecast and open rings the unscaled one. The solid line is where the forecast equals the measurement and the dashed lines are 25 percent over and under it. The tables below hold every value." width="900">
