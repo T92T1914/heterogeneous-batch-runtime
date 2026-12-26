@@ -121,6 +121,13 @@ class SiteTests(unittest.TestCase):
         self.assertIn(f"the processor load read {min(processor)} to {max(processor)} percent and the graphics card "
                       f"{min(card)} to {max(card)} percent", self.generated["web/index.html"])
 
+    def test_the_compiler_shares_are_the_ones_the_results_page_gives(self):
+        rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in
+                (ROOT / "docs/host-check-compilers-results.md").read_text(encoding="utf-8").splitlines() if line.startswith("| check finite |")]
+        share = {row[1]: row[6] for row in rows if len(row) == 9}
+        self.assertEqual(share["MSVC"], "100.0%")
+        self.assertIn(f"saves {share['GCC']} and {share['Clang']} of the time it saves with MSVC.", self.generated["web/index.html"])
+
     def test_a_day_is_the_one_in_utc(self):
         self.assertEqual(site.day("2026-12-25T22:54:42-06:00"), "December 26, 2026")
 
