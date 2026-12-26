@@ -61,7 +61,7 @@ def slower(block):
     return rewrite
 
 
-def test_the_retained_session_passes_with_either_line_ending(tmp_path):
+def test_the_retained_session_passes_with_windows_line_endings(tmp_path):
     root = split.copy(tmp_path)
     for name in (RECEIPT, PROTOCOL, SAMPLES, *(Path(path) for key, path in HELD.items() if key != "protocol_blob")):
         (root / name).write_bytes(lf(root / name).replace(b"\n", b"\r\n"))

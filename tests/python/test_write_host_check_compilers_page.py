@@ -58,13 +58,25 @@ def test_the_second_input_is_said_as_the_medians_give_it():
 
 def test_the_readme_gives_the_shares_of_the_retained_session():
     data = page.report.load()
-    results = page.report.analyse(data["rows"], data["protocol"], page.report.published_medians())["results"]
+    numbers = page.report.analyse(data["rows"], data["protocol"], page.report.published_medians())
+    results = numbers["results"]
     share = {key: page.percent(result["share"]) for key, result in results.items()}
     readme = (page.ROOT / "README.md").read_text(encoding="utf-8")
     assert share[("range check", "clang")] == "100.0%"
     assert f"saved {share[('range check', 'gcc')]} as much time with GCC as with MSVC, and the same with Clang." in readme
     assert (f"saved {share[('check finite', 'gcc')]} as much with GCC and "
             f"{share[('check finite', 'clang')]} as much with Clang.") in readme
+
+    def moves(check, compiler, condition, step):
+        medians = [[numbers["summary"][(check, compiler, build, condition, side, step)]["median"] for side in numbers["sides"]]
+                   for build in ("before", "after")]
+        ratios = [after / before - 1 for before, after in zip(*medians)]
+        return (f"{page.rounded(100 * min(ratios), 0)} to {page.rounded(100 * max(ratios), 0)}%",
+                max(after - before for before, after in zip(*medians)))
+    gcc, clang = (moves("check finite", compiler, "rejected", "finite") for compiler in ("gcc", "clang"))
+    assert (f"took {gcc[0]} longer to reject with GCC and {clang[0]} longer with Clang, "
+            f"at most {page.us(max(gcc[1], clang[1]))} us.") in readme
+    assert f"the new range check was {moves('range check', 'gcc', 'fallback', 'range')[0]} slower with GCC." in readme
 
 
 def test_the_retained_page_is_what_its_session_gives():

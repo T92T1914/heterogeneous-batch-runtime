@@ -113,7 +113,7 @@ def size_table(numbers, protocol, second=False):
         for compiler in protocol["compilers"]:
             for side in numbers["sides"]:
                 before, after = (numbers["summary"][(check, compiler, build, condition, side, entry["step"])] for build in ("before", "after"))
-                lines.append(f"| {check} | {NAMES[compiler]} | {side} | {us(before['median'])} | {half(before)} | {us(after['median'])} | "
+                lines.append(f"| {check} | {NAMES[compiler]} | {side} | {us(before['median'], 3)} | {half(before)} | {us(after['median'], 3)} | "
                              f"{half(after)} | {ratio(before['median'], after['median'])} |")
     return "\n".join(lines)
 
@@ -194,7 +194,7 @@ The two checks were made faster in December 2026 and timed with MSVC alone. One 
 
 ## What was timed
 
-The range check rejects an input whose selected absolute sum could leave the binary64 range. The check for NaN and infinity, named check finite in the tables, rejects an input that holds either. The [range check page](range-check-results.md) and the [finite check page](finite-check-results.md) describe both changes and give the MSVC times published first. The old form of each check calls `std::isfinite`. MSVC compiles that to a call of the C runtime function `_dclass`, which was read from its assembly of check finite. GCC and Clang test the value with instructions inside the loop.
+The range check rejects an input whose selected absolute sum could leave the binary64 range. The check for NaN and infinity, named check finite in the tables, rejects an input that holds either. The [range check page](range-check-results.md) and the [finite check page](finite-check-results.md) describe both changes and give the MSVC times published first. The old form of each check calls `std::isfinite`. In check finite MSVC compiles that to a call of the C runtime function `_dclass`, as its assembly shows. Its assembly of the range check was not read, and the same call there is an inference. GCC and Clang test the value with instructions inside the loop.
 
 Each check has a program from before its change and one from after it. The range check programs come from commits `{commits[('range check', 'before')]}` and `{commits[('range check', 'after')]}`, and the check finite programs from `{commits[('check finite', 'before')]}` and `{commits[('check finite', 'after')]}`. These are the commits of the two published measurements.
 
@@ -206,7 +206,7 @@ The session ran from {started:%H:%M:%S} to {finished:%H:%M:%S} UTC, after proces
 
 The processor was an {receipt['processor']}, on a working desktop with no game open. Before the first block and after each one, its load read {span(loads)} percent, and the load average inside WSL read {span(kernel)}.{f' {unread} of the readings failed and are kept as errors.' if unread else ''} The clock moved in steps of {span(steps['msvc'])} ns on Windows and {span(steps['wsl'])} ns in WSL. The [samples](evidence/host-check-compilers.csv) are the {rows:,} rows the programs wrote, and the [receipt](evidence/host-check-compilers-execution.json) records the SHA-256 of all twelve programs.
 
-## How much of the saving belongs to MSVC
+## How much of the MSVC saving appears with GCC and Clang
 
 The table gives medians at 1024 by 1024 on the plain input, which is the one the CUDA benchmark gives masked reduction. A check counts as faster when its median is lower at all three sizes and, at 1024 by 1024, its upper quartile after the change is below the lower quartile before it. The share is the time a compiler saves over the time MSVC saves in this session. The column Other check gives the change in the median of the check that the benchmark times beside the one that changed. Its source is the same in both programs, but a compiler may compile it differently in each.
 
@@ -214,7 +214,7 @@ The table gives medians at 1024 by 1024 on the plain input, which is the one the
 
 ## Every size
 
-Every value is a median in microseconds with the middle half of its samples. A size of 32 means 32 by 32 values.
+Every value is a median in microseconds with the middle half of its samples. A size of 32 means 32 by 32 values. The ratios on this page come from the medians before rounding.
 
 {size_table(numbers, protocol)}
 
@@ -226,17 +226,19 @@ The next table gives the change in the median of the other check at each size, o
 
 {control_table(numbers, protocol)}
 
+A move there does not come from a change in the source of that check, so it shows how far two programs of one compiler can differ for the same source in this session.
+
 ## The expectations
 
 {expectation_text(numbers)}
 
-No median was predicted for GCC or Clang, because nobody had timed these checks with either. For MSVC the published medians were expected to repeat within 25 percent at the two larger sizes.
+No median was predicted for GCC or Clang, because no published session had timed these checks with either. For MSVC the published medians were expected to repeat within 25 percent at the two larger sizes.
 
 {repeat_table(numbers, protocol)}
 
 ## Limits
 
-This is one session on one processor with one version of each compiler. The Clang is the one of the DPC++ release and not a build of the LLVM project. The page can't separate the compiler from the C library or from the virtual machine. With MSVC the medians at 32 by 32 are a few steps of the clock, so the ratios there say little. The session times the checks alone. The [complete call page](complete-call-results.md) gives what they did to a whole call, with MSVC. A separate CPU test suite ran on the computer for about 10 seconds while the twelve programs were being built. By the times noted for it, it ended before the first block, and the runner waited for three quiet readings after the builds. There are no hardware counters, so the page names no cause for any time.
+This is one session on one processor with one version of each compiler. The Clang is the one of the DPC++ release and not a build of the LLVM project. The page cannot separate the compiler from the C library or from the virtual machine. With MSVC the medians at 32 by 32 are a few steps of the clock, so the ratios there say little. The session times the checks alone. The [complete call page](complete-call-results.md) gives what they did to a whole call, with MSVC. A separate CPU test suite ran on the computer for about 10 seconds while the twelve programs were being built. Its noted start and length put its end before the first block, and the runner waited for three quiet readings after the builds. There are no hardware counters, so the page names no cause for any time.
 
 ## Reproduce
 
