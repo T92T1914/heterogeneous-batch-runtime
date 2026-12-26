@@ -13,8 +13,8 @@ without JavaScript. Wide tables scroll within labelled regions that take keyboar
 
 ## Data and regeneration
 
-`web/source-pins.json` identifies 22 retained input files. Twenty one come from
-source `6f88fe2d11f8b92b7c67d8329b0ffed533c2de0a`. The copied theme token file,
+`web/source-pins.json` identifies 24 retained input files. Twenty three come from
+source `549554b5f950ad1233fbd5491928d456c2d8066c`. The copied theme token file,
 `web/theme-tokens.json`, comes from the theme revision named under Appearance
 and accessibility. The
 generator rejects changed input bytes before calculating a table.
@@ -54,7 +54,12 @@ Authored prose is in `web/index.template.html`. Both the embedded data and
 downloadable JSON contain the same facts. New evidence needs a deliberate input
 pin and semantic review, rather than accepting a changed record automatically.
 
-Six collections remain separate: initial CPU paths, original CPU/CUDA comparison,
+The table above the comparison gives the median complete calls at 1024 by 1024 from
+December 26, 2026, after the faster host checks, beside the calls from before them.
+Its last row is the reused histogram call of September 29. Each row has its date and
+revision, and a test compares the rows with the README's table.
+
+Six collections remain separate in the comparison: initial CPU paths, original CPU/CUDA comparison,
 the later CPU stencil dispatch run, histogram reuse, CPU inference and required CUDA
 inference. The original native boundary includes result disposal. The histogram
 reuse boundary ends with an owned host result and excludes its later destruction.

@@ -87,6 +87,35 @@ class SiteTests(unittest.TestCase):
         self.assertLess(small["cpu_optimized_1"], min(v for k, v in small.items() if k.startswith("cuda")))
         self.assertEqual(len(self.studies["reuse"]["lifecycle"]), 24)
 
+    def test_latest_calls_repeat_the_readme_table_with_date_and_revision(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        section = readme[readme.index("\n## Results\n"):readme.index("\n## Build and inspect\n")]
+        lines = [[cell.strip().strip("`") for cell in line.strip("|").split("|")] for line in section.splitlines() if line.startswith("|")]
+        html = self.generated["web/index.html"]
+        block = html[html.index('<section id="latest"'):html.index('<section id="explorer"')]
+        rows = [re.findall(r"<t[hd][^>]*>([^<]*)</t[hd]>", row) for row in re.findall(r"<tr>(.*?)</tr>", block)]
+        self.assertEqual(rows, [lines[0], *lines[2:]])
+        self.assertEqual(len(rows), 7)
+
+    def test_the_cpu_is_ahead_at_both_smaller_sizes_as_the_page_says(self):
+        calls = site.read_csv(ROOT, "docs/evidence/complete-call-calls.csv")
+        for side in ("32", "256"):
+            for workload in site.WORKLOADS:
+                medians = {}
+                for path in ("cpu_optimized_2", "cuda_baseline"):
+                    medians[path] = site.statistics.median(float(r["host_total_ms"]) for r in calls if r["build"] == "after"
+                        and (r["workload"], r["side"], r["backend"], r["distribution"]) == (workload, side, path, "uniform") and r["iteration"] != "0")
+                self.assertLess(medians["cpu_optimized_2"], medians["cuda_baseline"], (workload, side))
+
+    def test_a_lost_complete_call_row_is_refused(self):
+        calls = site.read_csv(ROOT, "docs/evidence/complete-call-calls.csv")
+        receipt = site.read_json(ROOT, "docs/evidence/complete-call-execution.json")
+        with self.assertRaisesRegex(ValueError, "incomplete complete call record"):
+            site.latest_calls(calls[:-1], receipt, [], {})
+        lost = next(i for i, r in enumerate(calls) if r["side"] == "1024" and r["iteration"] == "1")
+        with self.assertRaisesRegex(ValueError, "incomplete complete call condition"):
+            site.latest_calls([dict(r, iteration="0") if i == lost else r for i, r in enumerate(calls)], receipt, [], {})
+
     def test_original_complete_call_loses_to_cpu_in_every_condition(self):
         study = self.studies["cuda-baseline"]
         for condition in study["conditions"]:
@@ -143,8 +172,8 @@ class SiteTests(unittest.TestCase):
                 self.assertTrue(anchor == "https://github.com/T92T1914" or anchor.startswith("https://github.com/T92T1914/"))
             else:
                 self.assertTrue((ROOT / "web" / anchor).is_file())
-        self.assertEqual(page.row_headings, 123 + 36 + 8 + 80 + 16)
-        self.assertEqual(page.captions, 6 + 3 + 1 + 1 + 2)
+        self.assertEqual(page.row_headings, 6 + 123 + 36 + 8 + 80 + 16)
+        self.assertEqual(page.captions, 1 + 6 + 3 + 1 + 1 + 2)
 
     def test_the_first_screen_names_the_project_before_any_control_or_notice(self):
         html = self.generated["web/index.html"]

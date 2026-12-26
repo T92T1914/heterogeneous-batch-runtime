@@ -2,6 +2,7 @@
 import argparse
 from collections import defaultdict
 import csv
+from datetime import datetime
 import hashlib
 from html import escape
 import json
@@ -10,7 +11,7 @@ from pathlib import Path
 import statistics
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = "6f88fe2d11f8b92b7c67d8329b0ffed533c2de0a"
+SOURCE = "549554b5f950ad1233fbd5491928d456c2d8066c"
 REPO = "https://github.com/T92T1914/heterogeneous-batch-runtime"
 LABELS = {
     "scalar_1": "Scalar CPU, 1 thread", "optimized_1": "Optimized CPU, 1 thread",
@@ -129,6 +130,39 @@ def experiment(identity, title, description, finding, boundary, excluded, limita
             "rows": rows, "lifecycle": list(lifecycle)}
 
 
+def day(stamp):
+    moment = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    return f"{moment:%B} {moment.day}, {moment.year}"
+
+
+def latest_calls(calls, receipt, reuse_rows, reuse_receipt):
+    """The median complete calls at 1024 by 1024, each row with the date and the revision it was measured at."""
+    if len(calls) != 5760 or receipt["status"] != "passed":
+        raise ValueError("incomplete complete call record")
+    paths = ("cpu_optimized_2", "cuda_baseline")
+    result = []
+    for label, workload, build in (("Masked reduction", "masked_reduce", "after"),
+                                   ("Masked reduction, before faster host checks", "masked_reduce", "before"),
+                                   ("Stencil", "stencil3x3", "after"),
+                                   ("Stencil, before a faster host check", "stencil3x3", "before"),
+                                   ("Histogram of uniform bytes, global bins", "tile_histogram", "after")):
+        medians = []
+        for path in paths:
+            values = [finite(r["host_total_ms"]) for r in calls
+                      if (r["workload"], r["build"], r["backend"], r["side"], r["distribution"]) == (workload, build, path, "1024", "uniform")
+                      and r["iteration"] != "0"]
+            if len(values) != 80:
+                raise ValueError("incomplete complete call condition")
+            medians.append(statistics.median(values))
+        result.append({"label": label, "cpu_ms": medians[0], "cuda_ms": medians[1],
+                       "measured": day(receipt["started_utc"]), "revision": receipt["builds"][build]["commit"]})
+    reused = {r["method"]: r["median_ms"] for r in reuse_rows if r["condition"] == "1024:uniform"}
+    result.append({"label": "Histogram of uniform bytes, shared bins, reused CUDA context",
+                   "cpu_ms": reused["cpu_optimized_2"], "cuda_ms": reused["cuda_reuse_shared"],
+                   "measured": day(reuse_receipt["started_utc"]), "revision": reuse_receipt["source"]})
+    return result
+
+
 def build_data(root=ROOT):
     pins = verify_inputs(root)
     execution = read_json(root, "docs/evidence/execution.json")
@@ -160,6 +194,8 @@ def build_data(root=ROOT):
     lifecycle = [{"condition_label": r["side"] + " by " + r["side"] + ", " + r["distribution"],
                   "method_label": LABELS[r["backend"]], "phase": r["phase"], "milliseconds": finite(r["host_ms"]),
                   "device_bytes": int(r["device_bytes"])} for r in reuse if r["phase"] != "run"]
+    latest = latest_calls(read_csv(root, "docs/evidence/complete-call-calls.csv"),
+                          read_json(root, "docs/evidence/complete-call-execution.json"), reuse_rows, reuse_receipt)
     cpu_inference_rows, cpu_lifecycle = inference_rows(cpu_inference)
     cuda_inference_rows, cuda_lifecycle = inference_rows(cuda_inference["comparison"])
     numerical_limits = "Five warm samples, fixed condition order and a shared Windows workstation. First invocation is retained, not a measurement of a cold process."
@@ -211,7 +247,7 @@ def build_data(root=ROOT):
               "cuda": cuda_inference["corrected_memory"]["snapshots"],
               "cuda_source_revision": cuda_inference["corrected_memory_source_revision"]}
     return {"schema_version": 1, "source_revision": SOURCE, "theme_revision": pins["theme_revision"],
-            "input_sha256": pins["files"], "experiments": studies, "inference_outputs": outputs, "memory": memory,
+            "input_sha256": pins["files"], "latest_complete_calls": latest, "experiments": studies, "inference_outputs": outputs, "memory": memory,
             "hardware": cuda_inference["hardware"], "default_selection": {"experiment": "reuse", "condition": "1024:uniform", "metric": "median_ms"}}
 
 
@@ -245,6 +281,13 @@ def static_tables(data):
             content += f'<p class="fine">Original source <a href="{study["comparative_source_url"]}"><code translate="no">{study["comparative_source_revision"]}</code></a> and <a href="{study["secondary_raw_url"]}">original CPU rows</a> remain separate from the later collection.</p>'
         blocks.append(f'<details id="table-{study["id"]}"><summary>{escape(study["title"])}</summary><p>{escape(study["finding"])}</p><p><strong>Boundary:</strong> {escape(study["boundary"])}</p><p><strong>Outside:</strong> {escape(study["excluded"])}</p><p class="muted">{escape(study["limitations"])}</p>{content}</details>')
     return "\n".join(blocks)
+
+
+def latest_table(data):
+    # The pages publish five decimals. Rounding from those keeps this table and the README equal on a tie.
+    short = lambda value: f"{round(value, 5):.3f}"
+    rows = [[r["label"], short(r["cpu_ms"]), short(r["cuda_ms"]), r["measured"], r["revision"][:7]] for r in data["latest_complete_calls"]]
+    return table(["Workload", "CPU, ms", "CUDA, ms", "Measured (UTC)", "Revision"], rows, "Median complete calls at 1024 by 1024, in milliseconds")
 
 
 def output_tables(data):
@@ -287,7 +330,7 @@ def outputs(root=ROOT):
     template = (root / "web/index.template.html").read_text(encoding="utf-8")
     encoded = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     safe = encoded.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    html = template.replace("@@TABLES@@", static_tables(data)).replace("@@OUTPUTS@@", output_tables(data)).replace("@@MEMORY@@", memory_tables(data)).replace("@@DATA@@", safe).replace("@@SOURCE@@", SOURCE)
+    html = template.replace("@@LATEST@@", latest_table(data)).replace("@@TABLES@@", static_tables(data)).replace("@@OUTPUTS@@", output_tables(data)).replace("@@MEMORY@@", memory_tables(data)).replace("@@DATA@@", safe).replace("@@SOURCE@@", SOURCE)
     record = (root / "web/record.template.html").read_text(encoding="utf-8").replace("@@SOURCE@@", SOURCE)
     if "@@" in html or "@@" in record:
         raise ValueError("unresolved site template marker")

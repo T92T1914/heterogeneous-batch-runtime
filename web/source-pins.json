@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_revision": "6f88fe2d11f8b92b7c67d8329b0ffed533c2de0a",
+  "source_revision": "549554b5f950ad1233fbd5491928d456c2d8066c",
   "theme_revision": "7a57fe750ff50205a17e1d342106a0d3f2777159",
   "files": {
     "docs/evidence/execution.json": "e24da16890efe03272698bfbffba07d792048f84a96b469ec17af05469f6d8ec",
@@ -9,6 +9,8 @@
     "docs/evidence/followup-cpu.csv": "cb9eb5e6e8bc11cf6993056d778aea3951ab2b4a1ee044b525c95a1949deea69",
     "docs/evidence/reuse.csv": "a55877130311d315d9c10774d788a478391c70fb5f240b5c9f14e9d842270e06",
     "docs/evidence/reuse-execution.json": "0fdd066441d38cd5b381a44b053588f09d01795fa54b94c4cd5eff2c93405ecd",
+    "docs/evidence/complete-call-calls.csv": "0a15fa6d4e27d318dd1bb163a7d3c38a97c21550ef5748eb15f1bc655359cd84",
+    "docs/evidence/complete-call-execution.json": "521a6ab7af89227cce2dc7536d3e19248dfecb5c719d37ad666783a81f86f5dc",
     "docs/reuse-protocol.json": "2c68f7b1fef6a29cfae537b1c0c935d1e46df4d31ef926d1b2913d570b25e5f3",
     "docs/reuse-contract.md": "be8af4cc685e9b442ac3dc7c6378299889a3f369b23a1d51a482919f17a0b39a",
     "docs/inference-cpu-evidence.json": "6cf2fe3f1c989e980cc7a6f21136852ee23d70bba8bd129639a87ebeffcf84e1",
@@ -20,7 +22,7 @@
     "docs/contracts.md": "2e942301798214be07464c883389886510aab3aafc2cfa157595574191ccc698",
     "docs/backend-discovery.md": "36acc9dafc6f8ff248f0c3648bed7658d979eb9a8506f6fcd2f5552098f39eed",
     "docs/python-cuda-results.md": "747cf0ef56c3a3e075bc60e51f0da4bc320a9a8f4cbffd119a6bbba2231e74fd",
-    "docs/results-2026-09-29.md": "d25d05eb5f9859f17fa0a03d281226806819fdde02bc2aeabd72b6dab567c3ba",
+    "docs/results-2026-09-29.md": "db837bcbc7a0c6a042b49f6b56bdc7d742c73089c30de95c06d5448ebb32bfbd",
     "docs/reuse-results.md": "ea41c08890ab16991e1ac326d81095b39651537a4a1b26a1a7066955cb4bff7d",
     "docs/inference-results.md": "361c4ce2aa653cc94449e1bfbecc2c36c1a43b64d1383a6513b535f0fb403f9e",
     "docs/inference-cuda-results.md": "c473669d986d133eea4e3044078b532796a34be37790894ee6e649bcff926619",
