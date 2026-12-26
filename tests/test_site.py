@@ -97,24 +97,39 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(rows, [lines[0], *lines[2:]])
         self.assertEqual(len(rows), 7)
 
-    def test_the_cpu_is_ahead_at_both_smaller_sizes_as_the_page_says(self):
+    def test_the_side_that_is_ahead_is_the_one_the_page_names(self):
+        page = self.generated["web/index.html"]
+        for sentence in ("At 32 by 32 and 256 by 256 the CPU was ahead for all three workloads.",
+                         "At 1024 by 1024 the CPU was ahead for masked reduction and the plain histogram call, and CUDA for the stencil.",
+                         "The build from before the changes has CUDA ahead for the stencil too. On September 29 the CPU was ahead there, and what changed that order between the two sessions is not known.",
+                         "In September 2026, complete CUDA calls lost to CPU in every tested condition"):
+            self.assertEqual(page.count(sentence), 1, sentence)
         calls = site.read_csv(ROOT, "docs/evidence/complete-call-calls.csv")
-        for side in ("32", "256"):
-            for workload in site.WORKLOADS:
-                medians = {}
-                for path in ("cpu_optimized_2", "cuda_baseline"):
-                    medians[path] = site.statistics.median(float(r["host_total_ms"]) for r in calls if r["build"] == "after"
-                        and (r["workload"], r["side"], r["backend"], r["distribution"]) == (workload, side, path, "uniform") and r["iteration"] != "0")
-                self.assertLess(medians["cpu_optimized_2"], medians["cuda_baseline"], (workload, side))
+        for build in ("before", "after"):
+            for side in ("32", "256", "1024"):
+                for workload in site.WORKLOADS:
+                    cpu, cuda = (site.statistics.median(float(r["host_total_ms"]) for r in calls if r["iteration"] != "0"
+                        and (r["build"], r["workload"], r["side"], r["backend"], r["distribution"]) == (build, workload, side, path, "uniform"))
+                        for path in ("cpu_optimized_2", "cuda_baseline"))
+                    self.assertEqual(cuda < cpu, (workload, side) == ("stencil3x3", "1024"), (build, workload, side))
+        september = {r["method"]: r["median_ms"] for r in self.studies["cuda-baseline"]["rows"] if r["condition"].startswith("stencil3x3:1024")}
+        self.assertLess(september["cpu_optimized_2"], september["cuda"])
+
+    def test_a_day_is_the_one_in_utc(self):
+        self.assertEqual(site.day("2026-12-25T22:54:42-06:00"), "December 26, 2026")
 
     def test_a_lost_complete_call_row_is_refused(self):
         calls = site.read_csv(ROOT, "docs/evidence/complete-call-calls.csv")
         receipt = site.read_json(ROOT, "docs/evidence/complete-call-execution.json")
         with self.assertRaisesRegex(ValueError, "incomplete complete call record"):
             site.latest_calls(calls[:-1], receipt, [], {})
+        with self.assertRaisesRegex(ValueError, "incomplete complete call record"):
+            site.latest_calls(calls, dict(receipt, status="failed"), [], {})
         lost = next(i for i, r in enumerate(calls) if r["side"] == "1024" and r["iteration"] == "1")
         with self.assertRaisesRegex(ValueError, "incomplete complete call condition"):
             site.latest_calls([dict(r, iteration="0") if i == lost else r for i, r in enumerate(calls)], receipt, [], {})
+        with self.assertRaisesRegex(ValueError, "incomplete complete call condition"):
+            site.latest_calls([dict(r, iteration="2") if i == lost else r for i, r in enumerate(calls)], receipt, [], {})
 
     def test_original_complete_call_loses_to_cpu_in_every_condition(self):
         study = self.studies["cuda-baseline"]

@@ -2,7 +2,7 @@
 import argparse
 from collections import defaultdict
 import csv
-from datetime import datetime
+from datetime import datetime, timezone
 import hashlib
 from html import escape
 import json
@@ -131,7 +131,7 @@ def experiment(identity, title, description, finding, boundary, excluded, limita
 
 
 def day(stamp):
-    moment = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    moment = datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(timezone.utc)
     return f"{moment:%B} {moment.day}, {moment.year}"
 
 
@@ -148,12 +148,11 @@ def latest_calls(calls, receipt, reuse_rows, reuse_receipt):
                                    ("Histogram of uniform bytes, global bins", "tile_histogram", "after")):
         medians = []
         for path in paths:
-            values = [finite(r["host_total_ms"]) for r in calls
-                      if (r["workload"], r["build"], r["backend"], r["side"], r["distribution"]) == (workload, build, path, "1024", "uniform")
-                      and r["iteration"] != "0"]
-            if len(values) != 80:
+            rows = [r for r in calls if r["iteration"] != "0"
+                    and (r["workload"], r["build"], r["backend"], r["side"], r["distribution"]) == (workload, build, path, "1024", "uniform")]
+            if len(rows) != 80 or len({(r["block"], r["iteration"]) for r in rows}) != 80:
                 raise ValueError("incomplete complete call condition")
-            medians.append(statistics.median(values))
+            medians.append(statistics.median(finite(r["host_total_ms"]) for r in rows))
         result.append({"label": label, "cpu_ms": medians[0], "cuda_ms": medians[1],
                        "measured": day(receipt["started_utc"]), "revision": receipt["builds"][build]["commit"]})
     reused = {r["method"]: r["median_ms"] for r in reuse_rows if r["condition"] == "1024:uniform"}
