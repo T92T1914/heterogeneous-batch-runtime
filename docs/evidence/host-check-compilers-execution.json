@@ -1,0 +1,870 @@
+{
+  "schema_version": 1,
+  "evidence_name": "host-check-compilers",
+  "status": "passed",
+  "started_utc": "2026-12-26T14:44:29+00:00",
+  "finished_utc": "2026-12-26T14:45:47+00:00",
+  "protocol_sha256": "ebd69b2e8d22c058944a86a420f6b09f63b994f9b7e685c3362a56860e51a9e7",
+  "protocol_commit": "7c06ec8b417431256cc587e85efa6f73e21c47dc",
+  "commit": "7c06ec8b417431256cc587e85efa6f73e21c47dc",
+  "protocol_blob": "1d0f00561b8da6a1136f4a1ab9fa1422599b4ac3",
+  "runner_blob": "985466df0c9ae8eeae97ac162f350411807dba9e",
+  "analysis_blob": "44c9c4982baa5cc25092f7111dc95d0741ef1363",
+  "programs": [
+    {
+      "check": "range check",
+      "compiler": "gcc",
+      "build": "before",
+      "commit": "b67c769b7d938ef38c189a867482883442b80829",
+      "binary_sha256": "44bf45e4f1b182016288c4bd06f1a6699ed1e2386f01b6a166b80d992ba0f757"
+    },
+    {
+      "check": "range check",
+      "compiler": "clang",
+      "build": "before",
+      "commit": "b67c769b7d938ef38c189a867482883442b80829",
+      "binary_sha256": "74fa06b28c1a9958120b8c1957e903c7e00c0b08cb67a5209fa9b483ea50df23"
+    },
+    {
+      "check": "range check",
+      "compiler": "msvc",
+      "build": "before",
+      "commit": "b67c769b7d938ef38c189a867482883442b80829",
+      "binary_sha256": "1e2d572c6ad60f72d7ca5ca52f55a7179841e157ceb8a043bd78ff07375acd17"
+    },
+    {
+      "check": "range check",
+      "compiler": "gcc",
+      "build": "after",
+      "commit": "c225153bccad9eb439da27dd89a29b1e1792fa27",
+      "binary_sha256": "8e6030df782c68f941d662d5bfea89fb8e1c46e80ea81d059fae26362792c7db"
+    },
+    {
+      "check": "range check",
+      "compiler": "clang",
+      "build": "after",
+      "commit": "c225153bccad9eb439da27dd89a29b1e1792fa27",
+      "binary_sha256": "7952b2682da0cb42f1ea8f423915382c93f93ee0036ef21d7aac4988cc5b2377"
+    },
+    {
+      "check": "range check",
+      "compiler": "msvc",
+      "build": "after",
+      "commit": "c225153bccad9eb439da27dd89a29b1e1792fa27",
+      "binary_sha256": "8a9bbe557ec19906a2ba36dc8240c850de786c0d309adc19e33dce7302d482d7"
+    },
+    {
+      "check": "check finite",
+      "compiler": "gcc",
+      "build": "before",
+      "commit": "93a3c74bdfff4e8708d43d988b63d4bafa4680ae",
+      "binary_sha256": "46612679c30582904c45aae663e1b8278ff06558393d7deecbc6d8733ee93113"
+    },
+    {
+      "check": "check finite",
+      "compiler": "clang",
+      "build": "before",
+      "commit": "93a3c74bdfff4e8708d43d988b63d4bafa4680ae",
+      "binary_sha256": "3258e2f896104bac729f660d39b3e32b22937db36e1bbd83afad88ca37905dd9"
+    },
+    {
+      "check": "check finite",
+      "compiler": "msvc",
+      "build": "before",
+      "commit": "93a3c74bdfff4e8708d43d988b63d4bafa4680ae",
+      "binary_sha256": "92ab452a49efb7ca18ececb9509c6477bd7d613d7b28a76cb044224db4b41ede"
+    },
+    {
+      "check": "check finite",
+      "compiler": "gcc",
+      "build": "after",
+      "commit": "7bde1db0710d26f4bb6464f0a25d2652d28bc44e",
+      "binary_sha256": "16393167020b5e15e3fbac55193d53fe2f951b94813f5f741d86ae71daf6330c"
+    },
+    {
+      "check": "check finite",
+      "compiler": "clang",
+      "build": "after",
+      "commit": "7bde1db0710d26f4bb6464f0a25d2652d28bc44e",
+      "binary_sha256": "57c25c6e3d562bf37329dc5f6dbe8703895d01e7446f0573b65e2b35b4393fa5"
+    },
+    {
+      "check": "check finite",
+      "compiler": "msvc",
+      "build": "after",
+      "commit": "7bde1db0710d26f4bb6464f0a25d2652d28bc44e",
+      "binary_sha256": "b8954e0c7ba47872170f63e27d55720d1b76512226f054fbe6762143c0bc5386"
+    }
+  ],
+  "compilers": {
+    "gcc": {
+      "id": "GNU 13.3.0",
+      "version_line": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+      "build_settings": {
+        "CMAKE_GENERATOR": "Ninja",
+        "CMAKE_CXX_FLAGS": "",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+        "CMAKE_EXE_LINKER_FLAGS": "",
+        "CMAKE_EXE_LINKER_FLAGS_RELEASE": "",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "",
+        "HBR_SANITIZERS": "OFF",
+        "HBR_THREAD_SANITIZER": "OFF"
+      }
+    },
+    "clang": {
+      "id": "Clang 23.1.1",
+      "version_line": "DPC++ compiler 7.2.0 build based on:",
+      "build_settings": {
+        "CMAKE_GENERATOR": "Ninja",
+        "CMAKE_CXX_FLAGS": "",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+        "CMAKE_EXE_LINKER_FLAGS": "",
+        "CMAKE_EXE_LINKER_FLAGS_RELEASE": "",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "",
+        "HBR_SANITIZERS": "OFF",
+        "HBR_THREAD_SANITIZER": "OFF"
+      }
+    },
+    "msvc": {
+      "id": "MSVC 19.44.35228.0",
+      "build_settings": {
+        "CMAKE_GENERATOR": "Visual Studio 17 2022",
+        "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /EHsc",
+        "CMAKE_CXX_FLAGS_RELEASE": "/O2 /Ob2 /DNDEBUG",
+        "CMAKE_EXE_LINKER_FLAGS": "/machine:x64",
+        "CMAKE_EXE_LINKER_FLAGS_RELEASE": "/INCREMENTAL:NO",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "",
+        "HBR_SANITIZERS": "OFF",
+        "HBR_THREAD_SANITIZER": "OFF"
+      }
+    }
+  },
+  "tests_passed": true,
+  "processor": "AMD Ryzen 7 7800X3D 8-Core Processor",
+  "wsl_kernel": "6.18.33.2-microsoft-standard-WSL2",
+  "wsl_system": "Ubuntu 24.04.5 LTS",
+  "desktop_load_confirmed": true,
+  "quiet_readings": [
+    {
+      "attempt": 0,
+      "load_percent": 9
+    },
+    {
+      "attempt": 1,
+      "load_percent": 9
+    },
+    {
+      "attempt": 2,
+      "load_percent": 16
+    }
+  ],
+  "loads": [
+    {
+      "before_block": 0,
+      "load_percent": 9,
+      "wsl_load_average": 0.68
+    },
+    {
+      "after_block": 0,
+      "load_percent": 25,
+      "wsl_load_average": 0.68
+    },
+    {
+      "after_block": 1,
+      "load_percent": 7,
+      "wsl_load_average": 0.68
+    },
+    {
+      "after_block": 2,
+      "load_percent": 10,
+      "wsl_load_average": 0.62
+    },
+    {
+      "after_block": 3,
+      "load_percent": 28,
+      "wsl_load_average": 0.62
+    },
+    {
+      "after_block": 4,
+      "load_percent": 25,
+      "wsl_load_average": 0.62
+    },
+    {
+      "after_block": 5,
+      "load_percent": 6,
+      "wsl_load_average": 0.57
+    },
+    {
+      "after_block": 6,
+      "load_percent": 13,
+      "wsl_load_average": 0.57
+    },
+    {
+      "after_block": 7,
+      "load_percent": 4,
+      "wsl_load_average": 0.57
+    },
+    {
+      "after_block": 8,
+      "load_percent": 1,
+      "wsl_load_average": 0.53
+    },
+    {
+      "after_block": 9,
+      "load_percent": 26,
+      "wsl_load_average": 0.53
+    },
+    {
+      "after_block": 10,
+      "load_percent": 4,
+      "wsl_load_average": 0.53
+    },
+    {
+      "after_block": 11,
+      "load_percent": 23,
+      "wsl_load_average": 0.53
+    },
+    {
+      "after_block": 12,
+      "load_percent": 30,
+      "wsl_load_average": 0.48
+    },
+    {
+      "after_block": 13,
+      "load_percent": 32,
+      "wsl_load_average": 0.48
+    },
+    {
+      "after_block": 14,
+      "load_percent": 31,
+      "wsl_load_average": 0.48
+    },
+    {
+      "after_block": 15,
+      "load_percent": 8,
+      "wsl_load_average": 0.44
+    },
+    {
+      "after_block": 16,
+      "load_percent": 12,
+      "wsl_load_average": 0.44
+    },
+    {
+      "after_block": 17,
+      "load_percent": 9,
+      "wsl_load_average": 0.44
+    },
+    {
+      "after_block": 18,
+      "load_percent": 13,
+      "wsl_load_average": 0.44
+    },
+    {
+      "after_block": 19,
+      "load_percent": 17,
+      "wsl_load_average": 0.41
+    },
+    {
+      "after_block": 20,
+      "load_percent": 4,
+      "wsl_load_average": 0.41
+    },
+    {
+      "after_block": 21,
+      "load_percent": 9,
+      "wsl_load_average": 0.41
+    },
+    {
+      "after_block": 22,
+      "load_percent": 16,
+      "wsl_load_average": 0.38
+    },
+    {
+      "after_block": 23,
+      "load_percent": 8,
+      "wsl_load_average": 0.38
+    },
+    {
+      "after_block": 24,
+      "load_percent": 7,
+      "wsl_load_average": 0.38
+    },
+    {
+      "after_block": 25,
+      "load_percent": 15,
+      "wsl_load_average": 0.35
+    },
+    {
+      "after_block": 26,
+      "load_percent": 6,
+      "wsl_load_average": 0.35
+    },
+    {
+      "after_block": 27,
+      "load_percent": 6,
+      "wsl_load_average": 0.35
+    },
+    {
+      "after_block": 28,
+      "load_percent": 3,
+      "wsl_load_average": 0.35
+    },
+    {
+      "after_block": 29,
+      "load_percent": 11,
+      "wsl_load_average": 0.4
+    },
+    {
+      "after_block": 30,
+      "load_percent": 7,
+      "wsl_load_average": 0.4
+    },
+    {
+      "after_block": 31,
+      "load_percent": 6,
+      "wsl_load_average": 0.4
+    },
+    {
+      "after_block": 32,
+      "load_percent": 14,
+      "wsl_load_average": 0.37
+    },
+    {
+      "after_block": 33,
+      "load_percent": 6,
+      "wsl_load_average": 0.98
+    },
+    {
+      "after_block": 34,
+      "load_percent": 25,
+      "wsl_load_average": 0.98
+    },
+    {
+      "after_block": 35,
+      "load_percent": 26,
+      "wsl_load_average": 0.98
+    },
+    {
+      "after_block": 36,
+      "load_percent": 11,
+      "wsl_load_average": 0.9
+    },
+    {
+      "after_block": 37,
+      "load_percent": 8,
+      "wsl_load_average": 0.9
+    },
+    {
+      "after_block": 38,
+      "load_percent": 22,
+      "wsl_load_average": 0.9
+    },
+    {
+      "after_block": 39,
+      "load_percent": 3,
+      "wsl_load_average": 0.83
+    },
+    {
+      "after_block": 40,
+      "load_percent": 4,
+      "wsl_load_average": 0.83
+    },
+    {
+      "after_block": 41,
+      "load_percent": 31,
+      "wsl_load_average": 0.83
+    },
+    {
+      "after_block": 42,
+      "load_percent": 23,
+      "wsl_load_average": 0.76
+    },
+    {
+      "after_block": 43,
+      "load_percent": 19,
+      "wsl_load_average": 0.76
+    },
+    {
+      "after_block": 44,
+      "load_percent": 24,
+      "wsl_load_average": 0.76
+    },
+    {
+      "after_block": 45,
+      "load_percent": 30,
+      "wsl_load_average": 0.76
+    },
+    {
+      "after_block": 46,
+      "load_percent": 30,
+      "wsl_load_average": 0.7
+    },
+    {
+      "after_block": 47,
+      "load_percent": 12,
+      "wsl_load_average": 0.7
+    }
+  ],
+  "blocks": [
+    {
+      "block": 0,
+      "check": "range check",
+      "compiler": "gcc",
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 18.6591,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 1,
+      "check": "range check",
+      "compiler": "gcc",
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 19.6838,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 2,
+      "check": "range check",
+      "compiler": "clang",
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 18.8406,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 3,
+      "check": "range check",
+      "compiler": "clang",
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 18.6926,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 4,
+      "check": "range check",
+      "compiler": "msvc",
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 16.938,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 5,
+      "check": "range check",
+      "compiler": "msvc",
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 17.102,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 6,
+      "check": "check finite",
+      "compiler": "gcc",
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 18.7202,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 7,
+      "check": "check finite",
+      "compiler": "gcc",
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 19.1047,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 8,
+      "check": "check finite",
+      "compiler": "clang",
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 18.5227,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 9,
+      "check": "check finite",
+      "compiler": "clang",
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 19.5276,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 10,
+      "check": "check finite",
+      "compiler": "msvc",
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 16.645,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 11,
+      "check": "check finite",
+      "compiler": "msvc",
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 16.729,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 12,
+      "check": "check finite",
+      "compiler": "msvc",
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 16.815,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 13,
+      "check": "check finite",
+      "compiler": "msvc",
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 18.701,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 14,
+      "check": "check finite",
+      "compiler": "clang",
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 18.6369,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 15,
+      "check": "check finite",
+      "compiler": "clang",
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 20.6754,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 16,
+      "check": "check finite",
+      "compiler": "gcc",
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 19.4941,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 17,
+      "check": "check finite",
+      "compiler": "gcc",
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 19.7786,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 18,
+      "check": "range check",
+      "compiler": "msvc",
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 16.694,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 19,
+      "check": "range check",
+      "compiler": "msvc",
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 16.865,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 20,
+      "check": "range check",
+      "compiler": "clang",
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 18.9798,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 21,
+      "check": "range check",
+      "compiler": "clang",
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 19.2156,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 22,
+      "check": "range check",
+      "compiler": "gcc",
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 18.7696,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 23,
+      "check": "range check",
+      "compiler": "gcc",
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 18.7034,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 24,
+      "check": "check finite",
+      "compiler": "msvc",
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 16.723,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 25,
+      "check": "check finite",
+      "compiler": "msvc",
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 16.941,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 26,
+      "check": "check finite",
+      "compiler": "clang",
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 18.7987,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 27,
+      "check": "check finite",
+      "compiler": "clang",
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 19.5596,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 28,
+      "check": "check finite",
+      "compiler": "gcc",
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 18.752,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 29,
+      "check": "check finite",
+      "compiler": "gcc",
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 18.6865,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 30,
+      "check": "range check",
+      "compiler": "msvc",
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 16.763,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 31,
+      "check": "range check",
+      "compiler": "msvc",
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 16.703,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 32,
+      "check": "range check",
+      "compiler": "clang",
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 18.5576,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 33,
+      "check": "range check",
+      "compiler": "clang",
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 19.8972,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 34,
+      "check": "range check",
+      "compiler": "gcc",
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 19.7269,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 35,
+      "check": "range check",
+      "compiler": "gcc",
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 18.8838,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 36,
+      "check": "range check",
+      "compiler": "gcc",
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 19.6198,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 37,
+      "check": "range check",
+      "compiler": "gcc",
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 18.7905,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 38,
+      "check": "range check",
+      "compiler": "clang",
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 19.0887,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 39,
+      "check": "range check",
+      "compiler": "clang",
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 19.3021,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 40,
+      "check": "range check",
+      "compiler": "msvc",
+      "build": "before",
+      "exit_code": 0,
+      "clock_read_ns": 16.559,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 41,
+      "check": "range check",
+      "compiler": "msvc",
+      "build": "after",
+      "exit_code": 0,
+      "clock_read_ns": 16.637,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 42,
+      "check": "check finite",
+      "compiler": "gcc",
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 18.6627,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 43,
+      "check": "check finite",
+      "compiler": "gcc",
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 19.0298,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 44,
+      "check": "check finite",
+      "compiler": "clang",
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 18.9766,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 45,
+      "check": "check finite",
+      "compiler": "clang",
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 18.8869,
+      "clock_step_ns": 10.0
+    },
+    {
+      "block": 46,
+      "check": "check finite",
+      "compiler": "msvc",
+      "build": "before",
+      "exit_code": 0,
+      "timed": "loop",
+      "clock_read_ns": 16.602,
+      "clock_step_ns": 100.0
+    },
+    {
+      "block": 47,
+      "check": "check finite",
+      "compiler": "msvc",
+      "build": "after",
+      "exit_code": 0,
+      "timed": "header",
+      "clock_read_ns": 16.69,
+      "clock_step_ns": 100.0
+    }
+  ],
+  "csv_sha256": "c9c106c6709f0bd5df3a358150d79dbacfd79a9a2a72b05a6404a40d119981fe"
+}
