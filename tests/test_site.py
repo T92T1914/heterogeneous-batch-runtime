@@ -115,6 +115,12 @@ class SiteTests(unittest.TestCase):
         september = {r["method"]: r["median_ms"] for r in self.studies["cuda-baseline"]["rows"] if r["condition"].startswith("stencil3x3:1024")}
         self.assertLess(september["cpu_optimized_2"], september["cuda"])
 
+    def test_the_december_calls_state_the_load_the_receipt_holds(self):
+        loads = site.read_json(ROOT, "docs/evidence/complete-call-execution.json")["loads"]
+        processor, card = ([entry[key] for entry in loads if entry[key] is not None] for key in ("load_percent", "gpu_percent"))
+        self.assertIn(f"the processor load read {min(processor)} to {max(processor)} percent and the graphics card "
+                      f"{min(card)} to {max(card)} percent", self.generated["web/index.html"])
+
     def test_a_day_is_the_one_in_utc(self):
         self.assertEqual(site.day("2026-12-25T22:54:42-06:00"), "December 26, 2026")
 
