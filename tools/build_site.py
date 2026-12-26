@@ -11,7 +11,7 @@ from pathlib import Path
 import statistics
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = "549554b5f950ad1233fbd5491928d456c2d8066c"
+SOURCE = "4f0920dee281924436c4450326caf42d356dd419"
 REPO = "https://github.com/T92T1914/heterogeneous-batch-runtime"
 LABELS = {
     "scalar_1": "Scalar CPU, 1 thread", "optimized_1": "Optimized CPU, 1 thread",
