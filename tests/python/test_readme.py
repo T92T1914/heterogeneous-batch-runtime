@@ -68,6 +68,14 @@ def test_the_revisions_are_the_ones_the_receipts_name():
     assert rows[5][4] == f"`{reuse['source'][:7]}`"
 
 
+def test_the_december_rows_state_the_load_the_receipt_holds():
+    loads = load("report_complete_call").load()["receipt"]["loads"]
+    processor, card = ([entry[key] for entry in loads if entry[key] is not None] for key in ("load_percent", "gpu_percent"))
+    section = README[README.index("\n## Results\n"):README.index("\n## Build and inspect\n")]
+    assert (f"the processor load read {min(processor)} to {max(processor)} percent and the graphics card "
+            f"{min(card)} to {max(card)} percent") in section
+
+
 def test_no_paragraph_is_longer_than_120_words():
     text = re.sub(r"```.*?```", "", README, flags=re.S)
     paragraphs = [block for block in re.split(r"\n\s*\n", text) if not block.lstrip().startswith("|")]
