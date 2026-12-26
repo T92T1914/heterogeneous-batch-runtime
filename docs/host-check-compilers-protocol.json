@@ -1,0 +1,206 @@
+{
+  "schema_version": 1,
+  "purpose": "Find out how much of the time the two faster host checks save belongs to MSVC. Two published sessions of December 24, 2026 (UTC) timed the range check and check finite before and after their changes, and every program in them was built by MSVC. This session builds the same source at the same commits with GCC, with Clang and again with MSVC, and times all twelve programs in one run",
+  "evidence_name": "host-check-compilers",
+  "checks": {
+    "range check": {
+      "step": "range",
+      "target": "hbr_range_check_bench",
+      "tests": "hbr_range_check_tests",
+      "benchmark": "tools/range_check_benchmark.cpp",
+      "benchmark_blob": "5b314de47ac56a0d749e4d65a9b4e25327a7105c",
+      "header": "include/hbr/detail/validation.hpp",
+      "plan": "docs/range-check-protocol.json",
+      "published": "docs/range-check-results.md",
+      "builds": {
+        "before": {
+          "commit": "b67c769b7d938ef38c189a867482883442b80829",
+          "header_blob": "25de7e0a766fa3f066c7544b7474da1963712350",
+          "role": "the loop alone, which walks the selected values in order"
+        },
+        "after": {
+          "commit": "c225153bccad9eb439da27dd89a29b1e1792fa27",
+          "header_blob": "c93640845ea4f54ffeb6bc65140554753ecc2ac5",
+          "role": "a first pass in groups of 4096, and the loop only when that pass finds a value over its bound"
+        }
+      },
+      "unchanged_step": "check finite, which this benchmark times as a copy of the old loop in both builds. The source of that loop is the same, and GCC and Clang do not compile it to the same instructions in the two programs",
+      "receipt": "docs/evidence/range-check-execution.json"
+    },
+    "check finite": {
+      "step": "finite",
+      "target": "hbr_finite_check_bench",
+      "tests": "hbr_finite_check_tests",
+      "benchmark": "tools/finite_check_benchmark.cpp",
+      "benchmark_blob": "4ce903c0bf4d8ff8ed46eecb32a736fa5827c052",
+      "header": "include/hbr/detail/finite.hpp",
+      "plan": "docs/finite-check-protocol.json",
+      "published": "docs/finite-check-results.md",
+      "builds": {
+        "before": {
+          "commit": "93a3c74bdfff4e8708d43d988b63d4bafa4680ae",
+          "header_blob": null,
+          "role": "the old loop, which calls std::isfinite on each value. The header does not exist at this commit"
+        },
+        "after": {
+          "commit": "7bde1db0710d26f4bb6464f0a25d2652d28bc44e",
+          "header_blob": "fa07dc515ce9139f66c88817820551016d3f3b77",
+          "role": "detail::finite, which tests the bits of 4096 values at a time"
+        }
+      },
+      "unchanged_step": "the range check, which is the new one in both builds",
+      "receipt": "docs/evidence/finite-check-execution.json"
+    }
+  },
+  "sources": "each program is built from an export of its commit that git archive writes into an empty folder. The commits, the header blobs and the benchmark blobs are the ones the receipts of the two published sessions name, and the runner compares the exported files with them before it builds",
+  "programs": "the finite check benchmark names the check it was built with. Every block of it has to name the old loop before the change and the header after it, and the receipt keeps the name",
+  "compilers": {
+    "gcc": {
+      "id": "GNU 13.3.0",
+      "command": "g++",
+      "system": "wsl",
+      "version_line": "13.3.0",
+      "role": "the g++ of Ubuntu 24.04"
+    },
+    "clang": {
+      "id": "Clang 23.1.1",
+      "command": "/opt/dpcpp-7.2.0/bin/clang++",
+      "system": "wsl",
+      "version_line": "DPC++ compiler 7.2.0",
+      "role": "the clang++ of the DPC++ 7.2.0 release, which reports Clang 23.1.1 as its base. It compiles these programs as ordinary C++ with no -fsycl. It is not a build of the LLVM project, and the page names it that way"
+    },
+    "msvc": {
+      "id": "MSVC 19.44.35228.0",
+      "command": null,
+      "system": "windows",
+      "version_line": null,
+      "role": "the compiler of both published sessions, with the generator and the settings their receipts name. The runner refuses other settings"
+    }
+  },
+  "build": "CMake configures the project at each commit in Release with no other option, so the flags are the project's own: -O3 -DNDEBUG for GCC and Clang and /O2 /Ob2 /DNDEBUG for MSVC, with C++20 and no option for a newer processor. The runner builds the benchmark of each commit, and at the after commits the test of its check too. The four builds of one compiler must share every setting",
+  "read_from_the_assembly": "the four programs were compiled to assembly with GCC and with Clang before any sample, and nothing was run. Both compilers test std::isfinite with instructions inside the old loop, where MSVC calls the C runtime function _dclass for each value. Both still take one value at a time there. Both compile detail::finite and the first pass of the range check to loops that take two values in each register. The old range check loop calls nextafter from both, as the source says. The old range check loop also calls std::isfinite twice for each selected value. Clang keeps the running sum of that loop on the stack in the program built before the change, and loads and stores it for every selected value. In its copy of check finite, GCC loads a constant from memory for every value in the range check program built before the change and keeps it in a register in the one built after it",
+  "expectations": [
+    {
+      "name": "faster everywhere",
+      "says": "both checks count as faster with GCC and with Clang, by the rule below"
+    },
+    {
+      "name": "smaller ratio for check finite",
+      "says": "on the plain input at 1024 by 1024 the old median of check finite over the new one is smaller with GCC and with Clang than with MSVC in this session, because neither compiler makes the call"
+    },
+    {
+      "name": "smaller ratio for the range check with GCC",
+      "says": "on the plain input at 1024 by 1024 the old median of the range check over the new one is smaller with GCC than with MSVC in this session, because the old loop calls std::isfinite twice for each selected value and GCC makes no call for it. That MSVC calls the C runtime there too is inferred from check finite, because its assembly of the range check was not read"
+    },
+    {
+      "name": "MSVC repeats",
+      "says": "in the MSVC programs, the median on the plain input of the check each benchmark is about lies within 25 percent of the published median in both builds at 256 by 256 and at 1024 by 1024. The published range check session ran at processor readings of 33 to 62 percent and this one starts under 30, so a miss there can come from the load"
+    }
+  ],
+  "expectation_reason": "no published session timed a GCC or Clang build of these checks, so no median is predicted for them. The ratio of the range check with Clang has no expectation, because the assembly points both ways. Clang makes no call for std::isfinite, which would make its ratio smaller than the one of MSVC, and it keeps the running sum of the old loop in memory, which would make its ratio larger",
+  "round": [
+    [
+      "range check",
+      "gcc",
+      "before"
+    ],
+    [
+      "range check",
+      "gcc",
+      "after"
+    ],
+    [
+      "range check",
+      "clang",
+      "before"
+    ],
+    [
+      "range check",
+      "clang",
+      "after"
+    ],
+    [
+      "range check",
+      "msvc",
+      "before"
+    ],
+    [
+      "range check",
+      "msvc",
+      "after"
+    ],
+    [
+      "check finite",
+      "gcc",
+      "before"
+    ],
+    [
+      "check finite",
+      "gcc",
+      "after"
+    ],
+    [
+      "check finite",
+      "clang",
+      "before"
+    ],
+    [
+      "check finite",
+      "clang",
+      "after"
+    ],
+    [
+      "check finite",
+      "msvc",
+      "before"
+    ],
+    [
+      "check finite",
+      "msvc",
+      "after"
+    ]
+  ],
+  "rounds": [
+    "forward",
+    "backward",
+    "backward",
+    "forward"
+  ],
+  "block_reason": "one round runs all twelve programs once. Two of the four rounds run backward, so the positions of every program in the session add up to the same number and a steady drift falls on all of them alike. The order was fixed before any sample",
+  "run": "each block is one process with --run. It runs the plan of the published protocol of its benchmark: 32, 256 and 1024 values a side, two inputs and 21 iterations, which is 126 rows",
+  "warm_iterations": "iterations 1 to 20 of every block, so 80 warm samples of each step, input and size for each program. Iteration 0 is kept and left out of every result",
+  "statistics": "the median and the quartiles of a set of warm samples are statistics.quantiles(samples, n=4, method=\"inclusive\") in Python, taken over the whole nanoseconds the benchmark writes",
+  "faster": "the rule of the two published sessions, for each check and compiler on the plain input: the median after the change is below the median before it at all three sizes, and at 1024 by 1024 the upper quartile after it is below the lower quartile before it",
+  "answer": "for each check at 1024 by 1024 on the plain input, the time saved is the median before the change minus the median after it. GCC and Clang each get their own answer, the time that compiler saves as a share of the time MSVC saves in this session. Up to 100 percent, the rest of the MSVC saving is what does not appear with that compiler. Over 100 percent, that compiler saves more time than MSVC, and the page says so and names no rest. An answer is only given when the check counts as faster with that compiler and with MSVC, and the page gives the medians it comes from beside it",
+  "control": "each benchmark also times the other check, whose source is the same in both builds. The compiler may still compile it differently in the two programs. The page gives the change of its plain median between the two builds for each compiler at each of the three sizes. The one at 1024 by 1024 stands beside the answer. At 32 by 32 one step of the MSVC clock can be a quarter of the median, and a size whose median before is zero has no change to give",
+  "tests": "before the session the runner runs tests/range_check.cpp and tests/finite_check.cpp at the after commits in the build of every compiler, and it refuses to start when one fails. They compare what the new check and the old loop raise",
+  "load": {
+    "rule": "the session runs on a working desktop with no game open and no other heavy job. The runner starts the first block only after three readings in a row under 30 percent, eight seconds apart, and gives up without a sample after 60 readings",
+    "readings": "LoadPercentage of Win32_Processor and the first value of /proc/loadavg in the WSL kernel, which counts the work of every distribution, before the first block and after every block. A reading that fails is kept as its error"
+  },
+  "clock": "std::chrono::steady_clock in every program. It moves in steps of 100 ns on Windows and in finer ones in WSL, and every block keeps the step it saw. The published MSVC medians of the two checks at 32 by 32 on the plain input are 1 to 29 steps long, so no answer rests on a ratio there",
+  "preconditions": [
+    "this protocol, the runner and the report script merged into main before the first sample",
+    "a clean tree under src, include, tools, tests, CMakeLists.txt and docs",
+    "no game open, checked privately by the person who starts the run",
+    "no other build, benchmark or GPU job recorded on this computer when the run starts"
+  ],
+  "environment": "record the processor name, the WSL kernel, the distribution's name and release, every compiler with its version and settings, the SHA-256 of all twelve programs, which are read again after the last block, the commit and the blobs of this tree and the start and end in UTC. No clock, power plan or scheduling setting is changed",
+  "limits": {
+    "measurement_timeout_seconds": 120,
+    "quiet_percent": 30,
+    "quiet_readings": 3,
+    "quiet_pause_seconds": 8,
+    "quiet_attempts": 60
+  },
+  "claims_nothing_about": [
+    "the compiler alone. The GCC and Clang programs run on Linux in a virtual machine with glibc and libstdc++, and the MSVC programs run on Windows with the Microsoft runtime, so a difference between them can come from any of these",
+    "a build of Clang by the LLVM project, any other compiler version or options, or another processor",
+    "a complete call of any workload",
+    "the cause of any time. There are no hardware counters"
+  ],
+  "decision": "every block and sample is kept, a failed block and a missed expectation among them, and nothing in the checks changes on this session",
+  "failure": "once the first block has started, a failed block, a timeout or an interrupt still leaves the samples so far and a receipt marked failed. A failed session keeps its files, and another attempt needs a new evidence name committed to this protocol before it starts. Paths are taken out of the output a failed block leaves in the receipt",
+  "historical_evidence": "every earlier protocol, sample file, receipt and results page stays as it is",
+  "compiler_that_cannot_run": "a compiler that is missing, does not build or fails a test stops the run before the first sample. An amendment to this protocol and its scripts, merged before the next attempt, then takes that compiler out, and the page names it with the reason. Once the first block has started, a failed block of any compiler fails the whole session, because every answer compares two compilers of one run"
+}
