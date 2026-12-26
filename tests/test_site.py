@@ -126,7 +126,7 @@ class SiteTests(unittest.TestCase):
                 (ROOT / "docs/host-check-compilers-results.md").read_text(encoding="utf-8").splitlines() if line.startswith("| check finite |")]
         share = {row[1]: row[6] for row in rows if len(row) == 9}
         self.assertEqual(share["MSVC"], "100.0%")
-        self.assertIn(f"saves {share['GCC']} and {share['Clang']} of the time it saves with MSVC.", self.generated["web/index.html"])
+        self.assertIn(f"saves {share['GCC']} and {share['Clang']} of the time it saves with MSVC at 1024 by 1024.", self.generated["web/index.html"])
 
     def test_a_day_is_the_one_in_utc(self):
         self.assertEqual(site.day("2026-12-25T22:54:42-06:00"), "December 26, 2026")
