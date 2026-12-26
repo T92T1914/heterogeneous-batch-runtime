@@ -1,0 +1,893 @@
+{
+  "schema_version": 1,
+  "evidence_name": "complete-call",
+  "status": "passed",
+  "protocol_commit": "88b29b6698d55bce793fc2bdf44c07dea901cbeb",
+  "protocol_committed_utc": "2026-12-25T17:31:58-06:00",
+  "forecast_commit": "88b29b6698d55bce793fc2bdf44c07dea901cbeb",
+  "forecast_committed_utc": "2026-12-25T17:31:58-06:00",
+  "protocol_sha256": "beb1f17ea905f2860a103c319633789ac49273fbc72fc8b478cf4e1a779834a8",
+  "forecast_sha256": "78414968ead3fdd962040452599a84725969b24f646c885a17ebe2fcdbff6e4a",
+  "builds": {
+    "before": {
+      "commit": "0d1e7d66ad3fcaa15878968289d19b77bc000d0b",
+      "sources": {
+        "src": "f04193cbb03b109fe671121f49f8049f8ad983aa",
+        "include": "67aecdfa13bbd5b188fe12bc27d1138930787f84",
+        "CMakeLists.txt": "6854158add4232bcd5829943d1b7df12d5f0960b",
+        "tools/cuda_benchmark.cpp": "fe48409066cdc02d379fbdc3e0069724eb774fdc",
+        "tools/range_check_benchmark.cpp": "5b314de47ac56a0d749e4d65a9b4e25327a7105c"
+      },
+      "contract_tests_passed": 4,
+      "binary_sha256": {
+        "call": "17650ccfe2a5ad666045c1a53f5513cb6c3ad3394102678a9136dc3ddbe748c7",
+        "check": "e34210a1c5c9d96d2da66a4a1ff113b124528efffa5cb58d439d414a5ee05dfd"
+      }
+    },
+    "after": {
+      "commit": "cec03dd05f57c0f0c66ada12a76d789d5ed09e63",
+      "sources": {
+        "src": "01beecd62e62334ba65b402605ec11ab9f9e663d",
+        "include": "72094eaed5371833586ef6993310ba06fde723d4",
+        "CMakeLists.txt": "bcf395acacc055bd80050bf4ac93ab43e77f896b",
+        "tools/cuda_benchmark.cpp": "fe48409066cdc02d379fbdc3e0069724eb774fdc",
+        "tools/finite_check_benchmark.cpp": "4ce903c0bf4d8ff8ed46eecb32a736fa5827c052"
+      },
+      "contract_tests_passed": 6,
+      "binary_sha256": {
+        "call": "6898d28ff8559a95ff3f61ade84c3a94504097029b9a549ad0e1a84dcf09ca7c",
+        "check": "2b8848e925e6d647281a4c48ec3e81259966e98450d60e20849e50fa0b48eec5"
+      }
+    }
+  },
+  "held": {
+    "protocol_blob": "41830350e77da7eed4118dd9a3a51ed3fcf0889e",
+    "forecast_blob": "62edb038a5d8203684d4835f39749b80f03b1a73",
+    "runner_blob": "2d6329e454c5beaef84677898b68c1415be4b041",
+    "analysis_blob": "3244621ce76d8f8b33f9e54c72bc76f797502a98",
+    "forecast_script_blob": "8513bf3b158448c05a4bdacdf26c0950356aef03"
+  },
+  "compilers": {
+    "cxx": "MSVC 19.44.35228.0",
+    "cuda": "NVIDIA 13.2.86"
+  },
+  "build_settings": {
+    "CMAKE_GENERATOR": "Ninja",
+    "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /EHsc",
+    "CMAKE_CXX_FLAGS_RELEASE": "/O2 /Ob2 /DNDEBUG",
+    "CMAKE_EXE_LINKER_FLAGS": "/machine:x64",
+    "CMAKE_EXE_LINKER_FLAGS_RELEASE": "/INCREMENTAL:NO",
+    "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "",
+    "CMAKE_MSVC_RUNTIME_LIBRARY": "",
+    "HBR_SANITIZERS": "OFF",
+    "HBR_THREAD_SANITIZER": "OFF",
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CUDA_FLAGS": "-D_WINDOWS -Xcompiler=\" /EHsc\"",
+    "CMAKE_CUDA_FLAGS_RELEASE": "-Xcompiler=\"-O2 -Ob2\" -DNDEBUG",
+    "CMAKE_CUDA_ARCHITECTURES": "89",
+    "HBR_AVX2": "ON",
+    "HBR_CUDA": "ON",
+    "HBR_SYCL": "OFF",
+    "HBR_PYTHON": "OFF"
+  },
+  "processor": "AMD Ryzen 7 7800X3D 8-Core Processor",
+  "os": "Windows-10-10.0.26300-SP0",
+  "gpu": "NVIDIA GeForce RTX 4090, 621.47, 24564 MiB, 3 %, 3806 MiB, 37.08",
+  "driver_version": "621.47",
+  "gpu_scheduling": {
+    "registry_value": 2,
+    "reading": "on"
+  },
+  "desktop_load_confirmed": true,
+  "pcie_link": {
+    "generation": 4,
+    "width": 16
+  },
+  "quiet_readings": [
+    {
+      "attempt": 0,
+      "load_percent": 37,
+      "gpu_percent": 4
+    },
+    {
+      "attempt": 1,
+      "load_percent": 17,
+      "gpu_percent": 17
+    },
+    {
+      "attempt": 2,
+      "load_percent": 13,
+      "gpu_percent": 14
+    },
+    {
+      "attempt": 3,
+      "load_percent": 17,
+      "gpu_percent": 15
+    }
+  ],
+  "started_utc": "2026-12-26T04:53:45+00:00",
+  "finished_utc": "2026-12-26T04:54:42+00:00",
+  "calls_sha256": "0a15fa6d4e27d318dd1bb163a7d3c38a97c21550ef5748eb15f1bc655359cd84",
+  "checks_sha256": "f7c078075ccb8e34607003405d4b8122944d121da9a8161f538c0eb8b8046027",
+  "link_sha256": "d1c50f40a6f231cf2931b78cc3c032bfcad0b7321d4ba81f22f49ac49738fb13",
+  "problems": [],
+  "loads": [
+    {
+      "before_block": 0,
+      "load_percent": 14,
+      "gpu_percent": 17
+    },
+    {
+      "after_block": 0,
+      "load_percent": 51,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 1,
+      "load_percent": 18,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 2,
+      "load_percent": 16,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 3,
+      "load_percent": 42,
+      "gpu_percent": 8
+    },
+    {
+      "after_block": 4,
+      "load_percent": 15,
+      "gpu_percent": 4
+    },
+    {
+      "after_block": 5,
+      "load_percent": 27,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 6,
+      "load_percent": 32,
+      "gpu_percent": 4
+    },
+    {
+      "after_block": 7,
+      "load_percent": 24,
+      "gpu_percent": 4
+    },
+    {
+      "after_block": 8,
+      "load_percent": 48,
+      "gpu_percent": 4
+    },
+    {
+      "after_block": 9,
+      "load_percent": 47,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 10,
+      "load_percent": 39,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 11,
+      "load_percent": 22,
+      "gpu_percent": 4
+    },
+    {
+      "after_block": 12,
+      "load_percent": 20,
+      "gpu_percent": 4
+    },
+    {
+      "after_block": 13,
+      "load_percent": 12,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 14,
+      "load_percent": 28,
+      "gpu_percent": 7
+    },
+    {
+      "after_block": 15,
+      "load_percent": 29,
+      "gpu_percent": 4
+    },
+    {
+      "after_block": 16,
+      "load_percent": 30,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 17,
+      "load_percent": 15,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 18,
+      "load_percent": 14,
+      "gpu_percent": 4
+    },
+    {
+      "after_block": 19,
+      "load_percent": 16,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 20,
+      "load_percent": 21,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 21,
+      "load_percent": 15,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 22,
+      "load_percent": 18,
+      "gpu_percent": 4
+    },
+    {
+      "after_block": 23,
+      "load_percent": 12,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 24,
+      "load_percent": 22,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 25,
+      "load_percent": 21,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 26,
+      "load_percent": 16,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 27,
+      "load_percent": 17,
+      "gpu_percent": 4
+    },
+    {
+      "after_block": 28,
+      "load_percent": 8,
+      "gpu_percent": 4
+    },
+    {
+      "after_block": 29,
+      "load_percent": 22,
+      "gpu_percent": 4
+    },
+    {
+      "after_block": 30,
+      "load_percent": 37,
+      "gpu_percent": 3
+    },
+    {
+      "after_block": 31,
+      "load_percent": 14,
+      "gpu_percent": 3
+    }
+  ],
+  "blocks": [
+    {
+      "block": 0,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.341,
+        "stdout_sha256": "e7ab7b0f47cb7e99eb2a851a6c20d35e7fabc7cd0b3e900e9562a50d6cbebaf1",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.2364,
+        "stdout_sha256": "4000d4748d583c5365960786f944bd954f8846701cb0282ecfdb93982412dee9",
+        "clock_read_ns": 17.913,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 1,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.2828,
+        "stdout_sha256": "af49948a00ae0867dcda851c9ccb797082802610c2a18e886bc9d8cda7fe0409",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0328,
+        "stdout_sha256": "64ed7fb1fef03b7b5d7f3b1d9da20a497d89e889f5f73544106d30b1b5473be5",
+        "clock_read_ns": 17.659,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 2,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.2514,
+        "stdout_sha256": "11cb520bf02581b9ff05df537d5554b4c089f30f95ceb700a4558dfd82230539",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0262,
+        "stdout_sha256": "1477d629035f2f1194141b2163f34c3f0a77fc11e54c42d7d2e8550bea83c9f0",
+        "clock_read_ns": 17.769,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 3,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3437,
+        "stdout_sha256": "ea0952bbda21e0ee44ae69dffcb97fb6523a6e2f3bc30b8b25aebdd57a2aa582",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.2366,
+        "stdout_sha256": "bf6e2327658cf049c7e5f6c06ada346d92f95775214946e8da4056cb513ca648",
+        "clock_read_ns": 17.902,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 4,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3241,
+        "stdout_sha256": "08037977b3cfa85a82141135e642f934b03ea49f50f5f96ef5232b7433d06087",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.2413,
+        "stdout_sha256": "2e27d88a5dc19ea95a7617c113f5405ef72438f60ade8f88929f1275e2800d39",
+        "clock_read_ns": 18.582,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 5,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3028,
+        "stdout_sha256": "1c366c11c511feb0dcef1465151642cb3e55668fc18c1ce0e5345b9673b7f54d",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0273,
+        "stdout_sha256": "c6299b0dd9ee07bf6d279c27104c3e44c6a7540302ffdf77acb7a9c15307e9d8",
+        "clock_read_ns": 17.382,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 6,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.2515,
+        "stdout_sha256": "40511d954df7edf84efc8115326386655ad66a735ab9de5fb32f09b3119e3ab7",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0264,
+        "stdout_sha256": "dd30f7759839174031dceded1c0b8a48050c8787e1d2f6eac0b1bc6a845041d2",
+        "clock_read_ns": 17.494,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 7,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3325,
+        "stdout_sha256": "19f99d839163b8bd44a0342e33e192f6962c141c54d545a68d4d960a5eaf8df0",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.2237,
+        "stdout_sha256": "24cf673be827b5bacf38f18dcc476bd0802907c1410594255d6c5f6c47dfc28a",
+        "clock_read_ns": 17.608,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 8,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3395,
+        "stdout_sha256": "298ee7bb0428e5b32da98d8e0a5d26a7b026ddfc9bbe94e4bb4019fbf628e4ef",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.2578,
+        "stdout_sha256": "8c24723a16b8fc01f5c0c43084b9410753c1da83e300e92dc4b71b2f19ec61a3",
+        "clock_read_ns": 19.154,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 9,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.2607,
+        "stdout_sha256": "cf788983f7e9a919892aa76f90475b8aea4e43a29687123dcf8a43384d57833b",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0261,
+        "stdout_sha256": "3c8affa3ad06562e9278bb759e1560a2341f4eb7a83171b7b7a579b692e6555b",
+        "clock_read_ns": 17.808,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 10,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.2486,
+        "stdout_sha256": "78305ac8f971621c6291c873d142c6188b0c17050dc5583bab80d20a54678ae4",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0243,
+        "stdout_sha256": "119d8afb426f30b2961f68467123af67a0755e9c64e5d7c6f0205c9e31bcd43b",
+        "clock_read_ns": 18.255,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 11,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3371,
+        "stdout_sha256": "82ad32b4607d8b2a0c0f676a9803b205e2c376a2ee10317f5757df1ad369aaa1",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.2327,
+        "stdout_sha256": "874d71acc8b9bc78953cfbf19a0d184527adff8c53bdc6a60a723267830f1282",
+        "clock_read_ns": 17.767,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 12,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3438,
+        "stdout_sha256": "27a0821683d483e8597c182e1e8a64ef522dc81e8488c3bfa2ec0a3e6a0f9007",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.2293,
+        "stdout_sha256": "f4f99515971b00327a30c0e6bfca7eb747770fc4fee910f4b590ac79b81f40f0",
+        "clock_read_ns": 18.385,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 13,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.2851,
+        "stdout_sha256": "8d27b4a0525b6af2ae76510052f2d2c6ee648d34fd0160999ae3cefc95de2a2b",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0298,
+        "stdout_sha256": "85d2a2f9e9e739d5c9ad71e8f1ec16852fe7f0c74aebad2aecc5821fc26f95d4",
+        "clock_read_ns": 17.625,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 14,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.2514,
+        "stdout_sha256": "bba440954b084ada7b85e526ce53f5feb246c7daffa42805ada37ecd818ac711",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0261,
+        "stdout_sha256": "4920502e7602d9103b631bb85e6d3d7a1556eff6e76b214ee2848e863e2ac7f6",
+        "clock_read_ns": 19.183,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 15,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3283,
+        "stdout_sha256": "ab985d7d0cf46edfd5fb74290fa68b7aa2d9a27a20fd9efeadbcd53b4148069b",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.221,
+        "stdout_sha256": "9ed6b46c6b71c5d20d247891c2273b773f9c76e992634e58b03529ea66b285e0",
+        "clock_read_ns": 18.642,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 16,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3401,
+        "stdout_sha256": "09a1539930b49adc3b095a77c1d96ae02a0f035ce1aa7ee7048902060e6763a0",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.2273,
+        "stdout_sha256": "39d1ae82aebd8c442ca96f96beffe9de6c56aebf5b43063c78c4a958569bdae4",
+        "clock_read_ns": 17.383,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 17,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.2529,
+        "stdout_sha256": "a7f06e42448ff1b530c51f3b302be9efe587721b5fec317237ce5b0ca4f13600",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0269,
+        "stdout_sha256": "3070c73951b295c2aabd90cd7e0c17acba65a750a2f1ad5107d8afa70b51eda3",
+        "clock_read_ns": 18.883,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 18,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.2514,
+        "stdout_sha256": "8b8379b174a67397f2dc840a8939f33014e8449b7579ad75a2737aca5fe342eb",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0256,
+        "stdout_sha256": "7d76a7c0b7e724fdcb2782dfbdeb8b5c365603a11ce58dea54556b2057da58ed",
+        "clock_read_ns": 19.382,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 19,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3368,
+        "stdout_sha256": "787431e751db0aa2a956d744cd8dfcb97e954b1bed1d1dd4797883102ecbe295",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.2388,
+        "stdout_sha256": "58c76da8d022569d9b1031219a9b20a703e697201083a0323d9019517e1fed88",
+        "clock_read_ns": 17.445,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 20,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3188,
+        "stdout_sha256": "af1d2c22fe458c9b6c657ce64743f4f204dd0da529e8425c9c0c1097bec7041a",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.2367,
+        "stdout_sha256": "5363ed3f8addf8ae2697efa2090ea813f131d5e96b84a84e9ca2ab4ae9f6b05c",
+        "clock_read_ns": 17.309,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 21,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.2525,
+        "stdout_sha256": "f2d2ac1b6e6c5914c2bb6966076bd5e9d2796e2b18132c91a7a89b6c4115f9d8",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0253,
+        "stdout_sha256": "4471cbb35f0b33aec4c28e3a8ba78a19d1b43bbe92981be7dacc9f897496b160",
+        "clock_read_ns": 18.154,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 22,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.266,
+        "stdout_sha256": "8a8c549b7d43af0f4e8ba930014417d54e19d0d2b887895c6b99bbddd8b7b1e3",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0245,
+        "stdout_sha256": "a78934fca15a6187652a518b9b47a2890dfbd446f54edf2902fb4fa00e8fa55f",
+        "clock_read_ns": 18.707,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 23,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3133,
+        "stdout_sha256": "4108db5606d8a698ffa80a15dd767e59bd44151314540dbb84681bef5985d3c8",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.2229,
+        "stdout_sha256": "a5b0fc8a0c77a3e12f8e4619db7cd585f264d18e1ba0fd37ca63f4f8146e420b",
+        "clock_read_ns": 16.681,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 24,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3265,
+        "stdout_sha256": "41428f23f5c493b1ef881660d2dc686c56df03511c329849823213e844b65078",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.2145,
+        "stdout_sha256": "4ce3e5b4800c7788840d2930ecbef04696d619403a6be9f373b11b5eb800d15f",
+        "clock_read_ns": 19.551,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 25,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.2568,
+        "stdout_sha256": "a6543fd0c9c561f271cc4ddb4346b06efe4a9214a3116227b782fa47b625f83c",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0257,
+        "stdout_sha256": "741b9e4a7166fdfa57a5053732fb71944cee4f7116b64a935cad40e5559852d2",
+        "clock_read_ns": 18.037,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 26,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.285,
+        "stdout_sha256": "740f491ea8dc950da1846307c7aaf2698fa45cb7bbef7a8afc17b944b4572c2f",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0302,
+        "stdout_sha256": "a24dfbcd7c9306d0b8d14693329fe685e1c4c910e83222e61cb46f73f4808f98",
+        "clock_read_ns": 18.171,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 27,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3294,
+        "stdout_sha256": "9b9e989fa8c1eafaf5b89bb182985bcfacebcb98c8ba910913d7be3d352f42fc",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.2182,
+        "stdout_sha256": "8a6ab3a2eb1961cb394cf2c153d48ce0d97ec1c23a71ca08f3e165c8eacbcb84",
+        "clock_read_ns": 17.301,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 28,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3253,
+        "stdout_sha256": "405d648ed92204f7abf56947f29669049dbd5acfd74fd2f62b6098d4b958f33a",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.2183,
+        "stdout_sha256": "371f732de0fae04418597b986eddbe8677f23b6dcd1ea809e17ac40e3ec729ac",
+        "clock_read_ns": 17.235,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 29,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.2595,
+        "stdout_sha256": "ae1345319661d5e62da4ea2ec9cb89f9ddee8b1b1d8c75f77d98e41242adf1b0",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0258,
+        "stdout_sha256": "b2008c84de382f8abcdc6ad4e17b6b9c9ed1aa8723860f933e4e2f4e54478085",
+        "clock_read_ns": 17.47,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 30,
+      "build": "after",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.2563,
+        "stdout_sha256": "85d14cdd0893d8f74b3123561d57a3891c09ae99ccd4ba998bdaef108682226c",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.0288,
+        "stdout_sha256": "3371d1ebb8255624a4d62d687d371a8b44814602ff31e29e536b776d235cd402",
+        "clock_read_ns": 17.418,
+        "clock_step_ns": 100.0
+      }
+    },
+    {
+      "block": 31,
+      "build": "before",
+      "call": {
+        "exit_code": 0,
+        "seconds": 0.3227,
+        "stdout_sha256": "bec0f9b7c3c25802d89206669250d7053e500baa14602b0d739182c73aaa437d",
+        "stderr": [
+          "NVIDIA GeForce RTX 4090 SM 8.9"
+        ]
+      },
+      "check": {
+        "exit_code": 0,
+        "seconds": 0.222,
+        "stdout_sha256": "99e071a68bf0d697b3469a13f369fe859c5b850c9d1fadd39fa3fd74654cb9f9",
+        "clock_read_ns": 17.524,
+        "clock_step_ns": 100.0
+      }
+    }
+  ],
+  "link_unread": [],
+  "link_watch_errors": []
+}
