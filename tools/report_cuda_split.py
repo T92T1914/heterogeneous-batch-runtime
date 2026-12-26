@@ -597,7 +597,7 @@ def readme_sentences(numbers):
         return f"{min(values) * 1000:.1f} to {max(values) * 1000:.1f} us"
 
     within = sum(1 for e in entries if e["miss"] is False)
-    return (f"A [later session that split that step](docs/cuda-split-results.md) found it held {us([copy_back[c]['wait'] for c in small])} "
+    return (f"A [later session that split the copy back to the host](docs/cuda-split-results.md) found that the step held {us([copy_back[c]['wait'] for c in small])} "
             f"of waiting for the kernels and {us([copy_back[c]['copy'] for c in small])} of copying at 32 by 32, where the histogram "
             f"calls took {us([context[c]['context'] for c in contexts])} through the reuse context "
             f"`CudaHistogramContext` against {us([context[c]['probe'] for c in contexts])} without it in the probe build.",
