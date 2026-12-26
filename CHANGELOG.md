@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.2, December 26, 2026
+
+Changes since [0.2.1](https://github.com/T92T1914/heterogeneous-batch-runtime/releases/tag/v0.2.1), which is tagged at `6f88fe2`. This version adds measurements and changes documents. The source of the library is the same as in 0.2.1.
+
+### Measurements
+
+Each run has a protocol committed before its first sample, and every sample is kept.
+
+- The [complete calls](docs/complete-call-results.md) were timed in a build from before the two faster host checks and a build with them (#96, #97), on a working desktop with processor readings of 8 to 51 percent and graphics card readings of 3 to 17 percent. At 1024 by 1024 the median masked reduction fell from 5,071.15 to 872.35 us on the CPU and from 5,952.90 to 1,842.65 us on CUDA. The stencil fell by 27.9 and 31.6 percent. Of the 12 calls that make a check, 8 came out faster and none slower. 10 of the 12 predictions about those calls fell within 25 percent.
+- Both host checks were [timed with GCC and Clang beside MSVC](docs/host-check-compilers-results.md) (#99, #101). At 1024 by 1024 GCC saved 56.7 percent of what MSVC saved on the range check, and Clang saved the same as MSVC. On the check for NaN and infinity GCC saved 12.8 percent and Clang 16.8 percent. An input with NaN at index 0 took 38 to 116 percent longer to reject with GCC and 23 to 89 percent longer with Clang, at most 0.65 us. GCC and Clang ran on Linux in a virtual machine and MSVC on Windows, so the system and the C library can be part of the difference.
+
+### Documents
+
+- The README opens its results with one table that gives the date and the revision of each number (#98).
+- The [project page](https://t92t1914.github.io/heterogeneous-batch-runtime/) shows the complete calls of December 26 (#100).
+
 ## 0.2.1, December 24, 2026
 
 Changes since [0.2.0](https://github.com/T92T1914/heterogeneous-batch-runtime/releases/tag/v0.2.0), which is tagged at `094fa41`.
