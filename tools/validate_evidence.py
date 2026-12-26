@@ -545,3 +545,24 @@ complete_session = complete_call.report.load(root.parents[1])
 print(f"{len(complete_session['receipt']['blocks'])} complete call blocks with {len(complete_session['calls'])} calls, "
       f"{len(complete_session['checks'])} host checks and {len(complete_session['link'])} link readings, and 60 predictions beside "
       'their measurements: the hashes, the receipt, the rules, the page and the check table passed')
+
+# The compiler session under docs/host-check-compilers-protocol.json: 48 blocks that time both host checks in
+# builds of GCC, Clang and MSVC, from before and after each change. The hashes of the samples and the receipt are
+# pinned here with LF line ends as git keeps them. tools/report_host_check_compilers.py has the rules and was
+# committed with the protocol before the first sample. It refuses files the receipt does not vouch for, a block
+# that did not pass and a row out of the plan, and the protocol, the runner and the rules must still have the git
+# ids the receipt records. tools/write_host_check_compilers_page.py makes the page.
+COMPILERS_SHA256 = {'host-check-compilers.csv': 'c9c106c6709f0bd5df3a358150d79dbacfd79a9a2a72b05a6404a40d119981fe',
+                    'host-check-compilers-execution.json': 'a55f0d977143652b1fae8c81008067caf1b1a8222fa588d523d8940b028a81c0'}
+for name, expected in COMPILERS_SHA256.items():
+    if hashlib.sha256((root / name).read_bytes().replace(b'\r\n', b'\n')).hexdigest() != expected:
+        raise ValueError(f'Retained evidence changed: {name}')
+spec = importlib.util.spec_from_file_location('write_host_check_compilers_page',
+                                              Path(__file__).resolve().parent / 'write_host_check_compilers_page.py')
+compilers_page = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(compilers_page)
+compilers_session = compilers_page.report.load(root.parents[1])
+if (root.parents[1] / compilers_page.PAGE).read_text(encoding='utf-8') != compilers_page.output(root.parents[1]):
+    raise ValueError('The compiler results page differs from its session')
+print(f"{len(compilers_session['receipt']['blocks'])} blocks of the host checks with three compilers and {len(compilers_session['rows'])} "
+      'rows: the hashes, the receipt, the rules and the page passed')
