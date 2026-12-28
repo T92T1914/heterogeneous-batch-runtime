@@ -42,22 +42,22 @@ SPACING = {"card_side": 28, "card_top": 32, "card_bottom": 28, "title_to_body": 
            "title_to_subtitle": 16, "before_cards": 48, "before_footer": 48,
            "footer_lines": 14, "below_footer": 49, "radius": 18, "outline": 2,
            "connector": 2.5, "line_spacing": 1.3}
-TITLE = "Keep the work alive."
-SUBTITLE = "A masked sum with owned input and result."
+TITLE = "One masked sum, step by step."
+SUBTITLE = "The job holds its input until the sum has finished."
 CARDS = {
-    False: (("1  Capture input", "Values [2, -3, 5]\nMask [1, 0, 1]"),
-            ("2  Own the work", "Selected: 2 + 5\nOwned storage."),
-            ("3  Return result", "7.0\nAfter return.")),
-    True: (("1  Capture input", "Values [2, -3, 5]\nMask [1, 0, 1]"),
-           ("2  Own the work", "Selected entries: 2 + 5"),
-           ("3  Return result", "7.0 after the computation returns")),
+    False: (("1  Queued", "Values [2, -3, 5]\nMask [1, 0, 1]"),
+            ("2  Running", "Selected: 2 + 5\nInput still held"),
+            ("3  Completed", "Input freed\nResult 7.0")),
+    True: (("1  Queued", "Values [2, -3, 5]\nMask [1, 0, 1]"),
+           ("2  Running", "Selected: 2 + 5, input still held"),
+           ("3  Completed", "Input freed, result 7.0")),
 }
 # The rule line is Bold in text and the note SemiBold in muted, so weight sets
 # the cancellation rule apart and tone only repeats it.
 FOOTER = {
-    False: ("Cancellation is a request. Storage stays owned until physical return.",
+    False: ("Cancelled while running, the job still finishes before its input is freed.",
             "Conceptual example. The uncancelled sum is 7.0, not a timing or CPU/GPU claim."),
-    True: ("Cancellation is a request.\nStorage stays owned until physical return.",
+    True: ("Cancelled while running, the job still finishes before its input is freed.",
            "Conceptual example, not timing.\nThe uncancelled sum is 7.0."),
 }
 
