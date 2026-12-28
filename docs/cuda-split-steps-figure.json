@@ -225,7 +225,7 @@
   "inputs_sha256_lf": {
     "docs/figure-tokens-obscur.json": "3d2af60fb37b5a07d614b3cd89b60a07139f2a487853229c6ff71a719d50bb39",
     "tools/render_split_figure.py": "52611f0457d23cde90e5511f9d91436e820526e2b5c03b240a8088bae3adc87b",
-    "tools/render_ownership_figure.py": "387fa24910818ec1d9e39f43211cf27f7e496d933dd0908b3e5e5a2e65eebd9f"
+    "tools/render_ownership_figure.py": "4325e1ac63f3be8f73928755da80e657766632e4a60f3b6b9427b259831d49c5"
   },
   "outputs_sha256": {
     "docs/cuda-split-steps-obscur.png": "12324b396d11eda87ea8d4543f6a3358f77e14068982964c0da5627d121cc818",

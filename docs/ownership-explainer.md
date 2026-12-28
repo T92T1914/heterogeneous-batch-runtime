@@ -1,18 +1,17 @@
 # Own the work until it returns
 
-For values `[2, -3, 5]` and mask `[1, 0, 1]`, the selected entries are `2` and `5`.
-Their ordinary uncancelled sum is `7.0`. The README and public reader show this
-small arithmetic example beside the runtime's separate ownership rule.
+A job sums `[2, -3, 5]` under the mask `[1, 0, 1]`. It waits in the queue of the
+[runtime](../src/runtime.cpp) with the arrays it captured. A worker marks it `running`,
+adds the selected `2` and `5` to get `7.0` and destroys the captured arrays. Only then
+does the job read `completed`.
 
-A running cancellation request records intent. It does not interrupt an arbitrary
-callable, confirm physical return or permit early reuse of its captured storage.
-Queued work can be cancelled before it starts. The synchronous native API borrows
-immutable spans through return, while the Python boundary snapshots admitted
-inputs before releasing the GIL. Those API boundaries remain in the
-[contracts](contracts.md), [runtime](../src/runtime.cpp) and
-[Python binding](../src/bindings.cpp).
+A job cancelled while it waits never starts. One cancelled while it runs records the
+request and still ends as `completed`. The test in
+[`tests/native.cpp`](../tests/native.cpp) checks both. The synchronous native
+API borrows its input until it returns, and Python copies its input before releasing
+the GIL, as the [contracts](contracts.md) and [binding](../src/bindings.cpp) state.
 
-The diagram is conceptual. It is not a new native run, a timing observation or a
+The README's diagram is conceptual. It is not a native run, a timing observation or a
 CPU/GPU comparison, and it does not promise that a cancelled request publishes
 the illustrated result. The numerical and performance records retain their own
 source and hardware conditions.
@@ -26,7 +25,7 @@ identities. SVG editions preserve labels as outlines. No fonts are distributed.
 The colors come from the monochrome Obscur tokens in
 [figure-tokens-obscur.json](figure-tokens-obscur.json), copied from a pinned
 revision of the theme project, so the figure has no hue. The cancellation rule
-stands apart by its Bold weight and its place at the head of the footer instead. The page keeps its own appearance
+stands apart by its Bold weight and its place at the head of the footer. The page keeps its own appearance
 tokens in `web/theme-tokens.json`.
 
 To regenerate in an isolated environment with the plotting dependencies and
